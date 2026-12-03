@@ -122,7 +122,7 @@
    Leave it empty to keep data in this browser only. */
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwJkMrDnkboj87OdhtwkSPGSlPmBsNtoVCWuqz_4GNiqR4pw3_ZC35f_bUJ71mGVzoK/exec';
 
-const KEY = 'chau-diemdanh-v1';
+const KEY = 'chau-attendance-v2';
 const ST = {c: 'Present', m: 'Late', p: 'Excused absence', k: 'Unexcused absence'};
 const BTN = {c: 'Present', m: 'Late', p: 'Excused', k: 'Unexcused'};
 const SHORT = {c: 'P', m: 'L', p: 'E', k: 'U'};
@@ -152,7 +152,8 @@ function ask(msg, {input = null, ok = 'OK', danger = false, cancel = true, type 
 const tell = msg => ask(msg, {cancel: false});
 
 /* ---------- DATA ----------
-   Model: {classes:[{id,name,created,students:[{id,name,archived}],att:{date:{sid:{s,n}}}}]}
+   Model: {classes:[{id,name,students:[{id,name,archived}],att:{date:{sid:{s,n}}}}]}
+   A class's id is its name; a student's id is their name (names are unique inside a class).
    A copy is always kept in this browser so the page opens fast and works offline.
    Attendance changes are kept as "unsaved" until the teacher presses Save, then go to the Google Sheet.
    Class and student changes are saved to the Google Sheet straight away. */
@@ -165,7 +166,8 @@ let loading = mode === 'sheet' && !db.classes.length;
 let loadNote = '';
 let sheetLink = lsGet(KEY + ':sheetUrl') || '';
 let current = lsGet(KEY + ':current') || db.current || null;
-let drafts = lsJSON(KEY + ':drafts', {});   // {"classId|date": {sid: {s, n}}}
+let drafts = lsJSON(KEY + ':drafts', {});   // {"class\u0001date": {student: {s, n}}}
+const SEP = '\u0001';
 
 function saveLocal() {
   db.current = current;
@@ -229,7 +231,7 @@ function showSync() {
 /* --- Loading from the Google Sheet --- */
 function applyDrafts() {
   for (const [k, patch] of Object.entries(drafts)) {
-    const [cid, d] = k.split('|'); const c = db.classes.find(x => x.id === cid); if (!c) continue;
+    const [cid, d] = k.split(SEP); const c = db.classes.find(x => x.id === cid); if (!c) continue;
     const day = (c.att[d] ||= {});
     for (const [sid, v] of Object.entries(patch)) { day[sid] = {...day[sid], ...v}; if (!day[sid].s && !day[sid].n) delete day[sid]; }
     if (!Object.keys(day).length) delete c.att[d];
@@ -243,10 +245,9 @@ async function pull() {
     if (!j.ok && j.error === 'wrong_key') { await askKey(); return pull(); }
     if (!j.ok) throw new Error(j.error);
     if (sending || outbox.length) return;     // something new was saved meanwhile: keep this device's copy
-    const classes = j.data.classes.map(c => ({...c, att: {}}));
+    const classes = j.data.classes.map(c => ({id: c.name, name: c.name, students: c.students.map(st => ({id: st.name, ...st})), att: {}}));
     const byId = Object.fromEntries(classes.map(c => [c.id, c]));
     j.data.att.forEach(a => { const c = byId[a.cls]; if (c && (a.s || a.n)) ((c.att[a.date] ||= {})[a.sid] = {s: a.s, n: a.n}); });
-    classes.sort((a, b) => (a.created || 0) - (b.created || 0));
     db = {classes, current};
     applyDrafts();
     if (!classes.find(c => c.id === current)) current = classes[0]?.id || null;
@@ -264,7 +265,7 @@ const ops = {
   /* attendance: changes stay on this device until Save */
   marks(c, d, patch) {
     const day = (c.att[d] ||= {});
-    const dk = c.id + '|' + d; const draft = (drafts[dk] ||= {});
+    const dk = c.id + SEP + d; const draft = (drafts[dk] ||= {});
     for (const [sid, v] of Object.entries(patch)) {
       day[sid] = {...day[sid], ...v};
       if (!day[sid].s && !day[sid].n) delete day[sid];
@@ -275,25 +276,39 @@ const ops = {
   },
   saveAll() {
     for (const [k, patch] of Object.entries(drafts)) {
-      const [cls, date] = k.split('|');
+      const [cls, date] = k.split(SEP);
       send({op: 'marks', cls, date, patch});
     }
     drafts = {}; saveDrafts();
     showSync.savedLocal = true; showSync();
   },
   /* classes & students: saved straight away */
-  putClass(c) { saveLocal(); send({op: 'putClass', c: {id: c.id, name: c.name, created: c.created, students: c.students}}); },
+  putClass(c) { saveLocal(); send({op: 'putClass', c: {name: c.name, students: c.students.map(st => st.archived ? {name: st.name, archived: true} : {name: st.name})}}); },
+  renameClass(c, to) {
+    const from = c.id;
+    for (const k of Object.keys(drafts)) if (k.startsWith(from + SEP)) { drafts[to + SEP + k.slice(from.length + 1)] = drafts[k]; delete drafts[k]; }
+    c.id = c.name = to; if (current === from) setCurrent(to);
+    saveDrafts(); saveLocal(); send({op: 'renameClass', from, to});
+  },
+  renameStudent(c, st, to) {
+    const from = st.id;
+    for (const day of Object.values(c.att)) if (day[from]) { day[to] = day[from]; delete day[from]; }
+    for (const [k, d] of Object.entries(drafts)) if (k.startsWith(c.id + SEP) && d[from]) { d[to] = d[from]; delete d[from]; }
+    st.id = st.name = to;
+    saveDrafts(); saveLocal(); send({op: 'renameStudent', cls: c.id, from, to});
+  },
   delClass(c) {
     db.classes = db.classes.filter(k => k !== c);
-    for (const k of Object.keys(drafts)) if (k.startsWith(c.id + '|')) delete drafts[k];
+    for (const k of Object.keys(drafts)) if (k.startsWith(c.id + SEP)) delete drafts[k];
     saveDrafts();
     if (current === c.id) current = db.classes[0]?.id || null;
-    saveLocal(); send({op: 'delClass', id: c.id});
+    saveLocal(); send({op: 'delClass', name: c.id});
   },
   replaceAll(data) {
+    data = normalize(data);
     if (mode === 'local') { db = {classes: data.classes}; current = data.current || data.classes[0]?.id || null; return saveLocal(); }
     for (const c of data.classes) {
-      c.created ||= Date.now(); c.att ||= {};
+      c.att ||= {};
       const old = db.classes.find(k => k.id === c.id);
       if (old) db.classes.splice(db.classes.indexOf(old), 1, c); else db.classes.push(c);
       ops.putClass(c);
@@ -302,6 +317,20 @@ const ops = {
     setCurrent(data.classes[0]?.id || current);
   }
 };
+
+/* Backups from older versions used random ids: switch them to names */
+function normalize(data) {
+  data.classes.forEach(c => {
+    const map = {};
+    c.students.forEach(st => { map[st.id] = st.name; st.id = st.name; });
+    c.id = c.name;
+    const att = {};
+    for (const [d, day] of Object.entries(c.att || {})) { att[d] = {}; for (const [sid, v] of Object.entries(day)) att[d][map[sid] || sid] = v; }
+    c.att = att;
+  });
+  return data;
+}
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /* Don't redraw while someone is typing, so text isn't lost */
 let renderPending = false;
@@ -323,7 +352,7 @@ const isMarked = v => v && v.s;
 
 function classPicker() {
   if (!db.classes.length) return '';
-  return `<select id="pickClass" aria-label="Choose class">${db.classes.map(c => `<option value="${c.id}" ${c === cls() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+  return `<select id="pickClass" aria-label="Choose class">${db.classes.map(c => `<option value="${esc(c.id)}" ${c === cls() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 }
 function bindClassPicker() {
   const p = $('#pickClass');
@@ -366,7 +395,7 @@ function renderToday() {
     </div>
     <div class="panel">
       ${list.length ? list.map((s, i) => `
-        <div class="row" data-id="${s.id}">
+        <div class="row" data-id="${esc(s.id)}">
           <div class="no">${i + 1}</div>
           <div class="nm">${esc(s.name)}</div>
           <div class="seg">${Object.keys(ST).map(k => `<button class="${k} ${day[s.id]?.s === k ? 'on' : ''}" data-k="${k}" title="${ST[k]}">${BTN[k]}</button>`).join('')}</div>
@@ -461,7 +490,7 @@ function renderClasses() {
       <div class="box">
         <h3>Classes</h3>
         <ul class="list">${db.classes.map(x => `<li><span>${x === c ? '<b>' + esc(x.name) + '</b>' : esc(x.name)} <span class="muted">· ${plural(active(x).length, 'student')}</span></span>
-          <button class="btn ghost" data-sel="${x.id}">Open</button><button class="btn ghost" data-ren="${x.id}">Rename</button><button class="btn ghost danger" data-del="${x.id}">Delete</button></li>`).join('') || '<li class="muted">No classes yet. Add your first class below.</li>'}</ul>
+          <button class="btn ghost" data-sel="${esc(x.id)}">Open</button><button class="btn ghost" data-ren="${esc(x.id)}">Rename</button><button class="btn ghost danger" data-del="${esc(x.id)}">Delete</button></li>`).join('') || '<li class="muted">No classes yet. Add your first class below.</li>'}</ul>
         <div class="bar" style="margin-top:12px"><input type="text" id="newClass" placeholder="Class name, e.g. Starters A" style="flex:1"><button class="btn primary" id="addClass">Add class</button></div>
         <h3 style="margin-top:18px">Google Sheet &amp; backup</h3>
         <p class="muted">${mode === 'sheet' ? 'Attendance is saved to the Google Sheet, so you can open it on any device. You can also download a backup file.' : 'Data is saved in this browser only. Download a backup file so you don\'t lose it, or to move it to another device.'}</p>
@@ -470,7 +499,7 @@ function renderClasses() {
       ${c ? `<div class="box">
         <h3>Students in ${esc(c.name)}</h3>
         <ul class="list">${active(c).map((s, i) => `<li><span>${i + 1}. ${esc(s.name)}</span>
-          <button class="btn ghost" data-up="${s.id}" title="Move up" aria-label="Move up">↑</button><button class="btn ghost" data-sren="${s.id}">Edit</button><button class="btn ghost danger" data-sdel="${s.id}">Remove</button></li>`).join('') || '<li class="muted">No students yet.</li>'}</ul>
+          <button class="btn ghost" data-up="${esc(s.id)}" title="Move up" aria-label="Move up">↑</button><button class="btn ghost" data-sren="${esc(s.id)}">Edit</button><button class="btn ghost danger" data-sdel="${esc(s.id)}">Remove</button></li>`).join('') || '<li class="muted">No students yet.</li>'}</ul>
         <p class="muted" style="margin:14px 0 6px">Add students: paste a list, one name per line (you can copy a column straight from Excel).</p>
         <textarea id="newStuds" placeholder="Nguyen Van An&#10;Tran Thi Binh&#10;..."></textarea>
         <div class="bar" style="margin-top:10px"><button class="btn primary" id="addStuds">Add to class</button><button class="btn ghost" id="sortStuds">Sort by first name (A→Z)</button></div>
@@ -479,12 +508,13 @@ function renderClasses() {
   document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { setCurrent(b.dataset.sel); view = 'today'; render(); });
   $('#backup').onclick = () => download(JSON.stringify({classes: db.classes, current}, null, 1), `attendance_backup_${today()}.json`, 'application/json');
   $('#addClass').onclick = () => {
-    const n = $('#newClass').value.trim(); if (!n) return;
-    const x = {id: uid(), name: n, created: Date.now(), students: [], att: {}};
+    const n = $('#newClass').value.trim().replace(/\s+/g, ' '); if (!n) return;
+    if (db.classes.some(k => sameName(k.name, n))) return tell(`There is already a class called ${n}.`);
+    const x = {id: n, name: n, students: [], att: {}};
     db.classes.push(x); ops.putClass(x); setCurrent(x.id); render();
   };
   $('#newClass').onkeydown = e => { if (e.key === 'Enter') $('#addClass').click(); };
-  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = await ask('New class name:', {input: x.name, ok: 'Save'}); if (n?.trim()) { x.name = n.trim(); ops.putClass(x); render(); } });
+  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = (await ask('New class name:', {input: x.name, ok: 'Save'}))?.trim().replace(/\s+/g, ' '); if (!n || n === x.name) return; if (db.classes.some(k => k !== x && sameName(k.name, n))) return tell(`There is already a class called ${n}.`); ops.renameClass(x, n); render(); });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.del); if (await ask(`Delete ${x.name} and all of its attendance?`, {ok: 'Delete class', danger: true})) { ops.delClass(x); render(); } });
   $('#restore').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -499,14 +529,17 @@ function renderClasses() {
   $('#addStuds').onclick = () => {
     const names = $('#newStuds').value.split(/\r?\n/).map(s => s.replace(/^\s*\d+[\.\)\t ]+/, '').trim()).filter(Boolean);
     if (!names.length) return;
-    names.forEach(n => c.students.push({id: uid(), name: n})); ops.putClass(c); render();
+    const skipped = [];
+    names.map(n => n.replace(/\s+/g, ' ')).forEach(n => { if (c.students.some(st => sameName(st.name, n))) skipped.push(n); else c.students.push({id: n, name: n}); });
+    ops.putClass(c); render();
+    if (skipped.length) tell(`Already in this class, so not added again: ${skipped.join(', ')}. If two students share a name, add an initial, e.g. "Nguyen Van An B".`);
   };
   $('#sortStuds').onclick = () => {
     const key = n => { const p = n.trim().split(/\s+/); return p[p.length - 1] + ' ' + n; };
     c.students.sort((a, b) => key(a.name).localeCompare(key(b.name), 'vi')); ops.putClass(c); render();
   };
   document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = c.students.indexOf(find(b.dataset.up)); let j = i - 1; while (j >= 0 && c.students[j].archived) j--; if (j >= 0) { [c.students[i], c.students[j]] = [c.students[j], c.students[i]]; ops.putClass(c); render(); } });
-  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = async () => { const s = find(b.dataset.sren); const n = await ask('Edit name:', {input: s.name, ok: 'Save'}); if (n?.trim()) { s.name = n.trim(); ops.putClass(c); render(); } });
+  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = async () => { const s = find(b.dataset.sren); const n = (await ask('Edit name:', {input: s.name, ok: 'Save'}))?.trim().replace(/\s+/g, ' '); if (!n || n === s.name) return; if (c.students.some(x => x !== s && sameName(x.name, n))) return tell(`${n} is already in this class.`); ops.renameStudent(c, s, n); render(); });
   document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => {
     const s = find(b.dataset.sdel);
     if (!await ask(`Remove ${s.name} from the class? Past attendance stays in the history.`, {ok: 'Remove', danger: true})) return;

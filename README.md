@@ -36,7 +36,7 @@ Repo **Settings → Pages** → *Source*: **Deploy from a branch** → Branch: *
 Trong Google Sheet có 3 trang: **Attendance** (mỗi dòng là 1 học sinh trong 1 ngày), **Students**, **Classes**.
 Muốn file Excel: **Tệp → Tải xuống → Microsoft Excel (.xlsx)**. Hoặc dùng nút "Export (Excel)" ở mục History trên web để có bảng tổng hợp theo tháng.
 
-Lưu ý: đừng sửa các cột *Class ID*, *Student ID* trong Google Sheet. Muốn sửa tên lớp/học sinh thì sửa trên web.
+Lớp và học sinh được nhận diện theo tên (không có cột mã). Muốn đổi tên lớp/học sinh thì đổi trên web để web cập nhật luôn các dòng điểm danh cũ. Hai học sinh trùng tên trong cùng lớp thì thêm chữ cái để phân biệt, ví dụ "Nguyen Van An B".
 
 ## Khi sửa `apps-script.gs`
 Sau khi dán code mới: **Triển khai → Quản lý các lượt triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai**. URL giữ nguyên.
