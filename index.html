@@ -2,69 +2,78 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Châu's Điểm Danh</title>
 <style>
   :root{--ink:#16181d;--muted:#5b6270;--line:#e7e8ec;--purple:#3b2a9e;--card:#fff;
     --y-bg:#fde68a;--y-ink:#5a3e05;--b-bg:#d6e8fd;--b-ink:#12457d;--g-bg:#cdf0dc;--g-ink:#11593a;--p-bg:#fcdbe5;--p-ink:#8a1d4a;
-    --ok:#2e9d5b;--bad:#e0636c}
+    --ok:#2e9d5b;--bad:#e0636c;--bg:#fbfbfd;--hdr:rgba(255,255,255,.92);--th:#f6f6f9;--btn:#fff;
+    --glow1:#fff7d6;--glow2:#fde4ec;--glow3:#e3f6ec;--hl:#f6d365;--hl-ink:#3a2c00;--shadow:rgba(20,20,40,.07);--late:#a37a00;--exc:#2563a6}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#eceef3;--muted:#a3a9b6;--line:#2e313a;--purple:#9d8cff;--card:#1b1d23;
+    --y-bg:#4a3a0c;--y-ink:#fde68a;--b-bg:#163452;--b-ink:#cfe3fb;--g-bg:#123f2a;--g-ink:#c4f0d6;--p-bg:#4a1a2c;--p-ink:#fbd0de;
+    --ok:#5fd08e;--bad:#f08a92;--bg:#121318;--hdr:rgba(18,19,24,.92);--th:#22252d;--btn:#1b1d23;
+    --glow1:#2a2410;--glow2:#2c1620;--glow3:#10261b;--hl:#f6d365;--hl-ink:#3a2c00;--shadow:rgba(0,0,0,.35);--late:#f2c94c;--exc:#8cc0f5;color-scheme:dark}}
+  :root[data-theme="dark"]{--ink:#eceef3;--muted:#a3a9b6;--line:#2e313a;--purple:#9d8cff;--card:#1b1d23;
+    --y-bg:#4a3a0c;--y-ink:#fde68a;--b-bg:#163452;--b-ink:#cfe3fb;--g-bg:#123f2a;--g-ink:#c4f0d6;--p-bg:#4a1a2c;--p-ink:#fbd0de;
+    --ok:#5fd08e;--bad:#f08a92;--bg:#121318;--hdr:rgba(18,19,24,.92);--th:#22252d;--btn:#1b1d23;
+    --glow1:#2a2410;--glow2:#2c1620;--glow3:#10261b;--hl:#f6d365;--hl-ink:#3a2c00;--shadow:rgba(0,0,0,.35);--late:#f2c94c;--exc:#8cc0f5;color-scheme:dark}
   *{box-sizing:border-box}
   html,body{margin:0;color:var(--ink);font-family:"Inter","Segoe UI",-apple-system,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5}
   body{min-height:100vh;background:
-    radial-gradient(900px 500px at 0% 0%,#fff7d6 0,transparent 60%),
-    radial-gradient(800px 500px at 100% 0%,#fde4ec 0,transparent 60%),
-    radial-gradient(900px 600px at 50% 100%,#e3f6ec 0,transparent 60%),#fbfbfd}
+    radial-gradient(900px 500px at 0% 0%,var(--glow1) 0,transparent 60%),
+    radial-gradient(800px 500px at 100% 0%,var(--glow2) 0,transparent 60%),
+    radial-gradient(900px 600px at 50% 100%,var(--glow3) 0,transparent 60%),var(--bg)}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
   .stripe{display:flex;height:6px}.stripe i{flex:1}
-  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:12px 32px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding-block:12px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));background:var(--hdr);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.5px}
   .dots{display:flex}.dots i{width:14px;height:14px;border-radius:50%;margin-right:-4px}
   .spacer{flex:1}
   .tabs{display:flex;gap:6px;flex-wrap:wrap}
-  .tab{border:2px solid var(--line);border-radius:999px;padding:6px 16px;background:#fff;font-weight:600}
-  .tab.on{border-color:var(--purple);color:#fff;background:var(--purple)}
-  main{max-width:1100px;margin:0 auto;padding:28px 32px 80px}
+  .tab{border:2px solid var(--line);border-radius:999px;padding:6px 16px;background:var(--btn);font-weight:600}
+  .tab.on{border-color:var(--purple);color:var(--bg);background:var(--purple)}
+  main{max-width:1100px;margin:0 auto;padding-block:28px 80px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}
   h1{font-size:clamp(28px,4.5vw,48px);line-height:1.1;letter-spacing:-1.5px;font-weight:900;margin:0 0 6px}
-  h1 mark{background:#f6d365;color:#3a2c00;padding:0 12px;border-radius:12px}
+  h1 mark{background:var(--hl);color:var(--hl-ink);padding:0 12px;border-radius:12px}
   .lead{color:var(--muted);margin:0 0 22px}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-  select,input[type=date],input[type=month],input[type=text],textarea{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;min-width:0}
+  select,input[type=date],input[type=month],input[type=text],textarea{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--btn);min-width:0}
   textarea{width:100%;min-height:150px;resize:vertical}
-  .btn{border:2px solid var(--line);border-radius:999px;padding:8px 18px;background:#fff;font-weight:600}
-  .btn.primary{border-color:var(--purple);background:var(--purple);color:#fff}
+  .btn{border:2px solid var(--line);border-radius:999px;padding:8px 18px;background:var(--btn);font-weight:600}
+  .btn.primary{border-color:var(--purple);background:var(--purple);color:var(--bg)}
   .btn.ghost{border-color:transparent;background:none;color:var(--muted);padding:6px 10px}
   .btn.danger{color:var(--bad)}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
-  .stat{border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 rgba(20,20,40,.06)}
+  .stat{border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 var(--shadow)}
   .stat b{display:block;font-size:30px;line-height:1.1;font-weight:800}
   .stat span{font-size:14px;font-weight:600;opacity:.85}
   .s-c{background:var(--g-bg);color:var(--g-ink)}.s-m{background:var(--y-bg);color:var(--y-ink)}
   .s-p{background:var(--b-bg);color:var(--b-ink)}.s-k{background:var(--p-bg);color:var(--p-ink)}
-  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 0;box-shadow:0 6px 0 rgba(20,20,40,.05)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 0;box-shadow:0 6px 0 var(--shadow)}
   .row{display:grid;grid-template-columns:38px minmax(120px,1fr) auto minmax(90px,200px);gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:none}
   .row .no{color:var(--muted);font-weight:600;text-align:right}
   .row .nm{font-weight:600}
   .seg{display:flex;gap:6px;flex-wrap:wrap}
-  .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700;min-width:44px}
+  .seg button{border:2px solid var(--line);background:var(--btn);border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700;min-width:44px}
   .seg button.c.on{background:var(--g-bg);border-color:var(--ok);color:var(--g-ink)}
-  .seg button.m.on{background:var(--y-bg);border-color:#d4a514;color:var(--y-ink)}
-  .seg button.p.on{background:var(--b-bg);border-color:#3b82c4;color:var(--b-ink)}
+  .seg button.m.on{background:var(--y-bg);border-color:var(--late);color:var(--y-ink)}
+  .seg button.p.on{background:var(--b-bg);border-color:var(--exc);color:var(--b-ink)}
   .seg button.k.on{background:var(--p-bg);border-color:var(--bad);color:var(--p-ink)}
   .row input.note{width:100%;padding:6px 10px;font-size:14px}
   .empty{padding:40px 20px;text-align:center;color:var(--muted)}
   .saved{font-size:14px;color:var(--ok);font-weight:600;min-height:21px}
-  .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:18px}
+  .tbl-wrap{overflow-x:auto;background:var(--btn);border:1px solid var(--line);border-radius:18px}
   table{border-collapse:collapse;font-size:14px;width:100%}
   th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
-  th{background:#f6f6f9;font-weight:700;position:sticky;top:0}
-  td.n,th.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
-  th.n{background:#f6f6f9}
-  td.c{color:var(--ok);font-weight:700}td.m{color:#a37a00;font-weight:700}td.p{color:#2563a6;font-weight:700}td.k{color:var(--bad);font-weight:700}
+  th{background:var(--th);font-weight:700;position:sticky;top:0}
+  td.n,th.n{text-align:left;position:sticky;left:0;background:var(--btn);font-weight:600}
+  th.n{background:var(--th)}
+  td.c{color:var(--ok);font-weight:700}td.m{color:var(--late);font-weight:700}td.p{color:var(--exc);font-weight:700}td.k{color:var(--bad);font-weight:700}
   .legend{font-size:14px;color:var(--muted);margin:10px 2px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  .box{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
+  .box{background:var(--btn);border:1px solid var(--line);border-radius:22px;padding:20px}
   .box h3{margin:0 0 10px;color:var(--purple);font-size:20px}
   .list li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
   .list{list-style:none;padding:0;margin:0;max-height:420px;overflow:auto}
@@ -72,13 +81,20 @@
   .muted{color:var(--muted);font-size:14px}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
   @media (max-width:760px){
-    header{padding:10px 16px}main{padding:20px 16px 60px}
+    header,main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
     .stats{grid-template-columns:repeat(2,1fr)}
     .row{grid-template-columns:28px 1fr;padding:10px 12px}
     .row .seg,.row .note{grid-column:1/-1}
     .grid2{grid-template-columns:1fr}
   }
-  @media print{header,.bar,.stripe,footer,.noprint{display:none!important}body{background:#fff}}
+  th a{color:inherit;text-decoration:none}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hdr)}
+  :focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+  .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.4);padding:16px}
+  .modal .box{max-width:420px;width:100%}
+  .modal p{margin:0 0 12px}
+  .modal input{width:100%}
+  @media print{header,.bar,.stripe,footer,.noprint{display:none!important}body{background:var(--btn)}}
 </style>
 </head>
 <body>
@@ -105,13 +121,26 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const fmtDate = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
 const WD = ['CN','T2','T3','T4','T5','T6','T7'];
+/* Hộp hỏi trong trang (thay cho confirm/prompt/alert của trình duyệt) */
+function ask(msg, {input = null, ok = 'Đồng ý', danger = false, cancel = true} = {}) {
+  return new Promise(res => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${input !== null ? `<input type="text" id="askIn" value="${esc(input)}">` : ''}
+      <div class="bar" style="margin:14px 0 0;justify-content:flex-end">${cancel ? '<button class="btn ghost" data-a="0">Huỷ</button>' : ''}<button class="btn primary${danger ? ' danger' : ''}" data-a="1">${esc(ok)}</button></div></div>`;
+    const done = v => { m.remove(); res(v); };
+    m.onclick = e => { if (e.target === m) done(input !== null ? null : false); const a = e.target.dataset?.a; if (a) done(a === '1' ? (input !== null ? m.querySelector('#askIn').value : true) : (input !== null ? null : false)); };
+    m.onkeydown = e => { if (e.key === 'Escape') done(input !== null ? null : false); if (e.key === 'Enter' && input !== null) done(m.querySelector('#askIn').value); };
+    document.body.appendChild(m); (m.querySelector('#askIn') || m.querySelector('[data-a="1"]')).focus();
+  });
+}
+const tell = msg => ask(msg, {ok: 'OK', cancel: false});
 
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.classes) return d; } catch (e) {}
   return {classes: [], current: null};
 }
 let db = load();
-function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Không lưu được dữ liệu trên trình duyệt này.'); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { if (!save.warned) { save.warned = true; tell('Trình duyệt này không cho lưu dữ liệu (có thể đang ở chế độ ẩn danh). Điểm danh sẽ mất khi tải lại trang.'); } } }
 
 let view = 'today';
 let date = today();
@@ -173,7 +202,7 @@ function renderToday() {
   bindClassPicker();
   $('#pickDate').onchange = e => { if (e.target.value) { date = e.target.value; render(); } };
   $('#allC').onclick = () => { list.forEach(s => { if (!day[s.id]?.s) day[s.id] = {...day[s.id], s: 'c'}; }); commit(); };
-  $('#clearDay').onclick = () => { if (confirm('Xoá toàn bộ điểm danh của ngày ' + fmtDate(date) + '?')) { delete c.att[date]; commit(); } };
+  $('#clearDay').onclick = async () => { if (await ask('Xoá toàn bộ điểm danh của ngày ' + fmtDate(date) + '?', {ok: 'Xoá', danger: true})) { delete c.att[date]; commit(); } };
   document.querySelectorAll('.row').forEach(r => {
     const id = r.dataset.id;
     r.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
@@ -204,7 +233,6 @@ function renderHistory() {
       <div class="spacer"></div>
       <button class="btn" id="exMonth">Xuất Excel tháng này</button>
       <button class="btn" id="exAll">Xuất Excel tất cả</button>
-      <button class="btn ghost" onclick="print()">In</button>
     </div>
     ${days.length ? `<div class="tbl-wrap"><table>
       <thead><tr><th class="n">Học sinh</th>${days.map(d => `<th><a href="#" data-d="${d}" title="Mở ngày này">${WD[new Date(d + 'T00:00').getDay()]}<br>${d.slice(8)}/${d.slice(5, 7)}</a></th>`).join('')}
@@ -234,7 +262,12 @@ function exportCSV(c, days, file) {
   });
   download('﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), file, 'text/csv;charset=utf-8');
 }
-function download(text, file, type) {
+let dlCap;
+async function download(text, file, type) {
+  try {
+    if (dlCap === undefined) dlCap = window.claude?.use ? await window.claude.use('downloads') : null;
+    if (dlCap) { await dlCap.save({filename: file, data: new Blob([text], {type})}); return; }
+  } catch (e) { if (dlCap) { tell('Chưa tải được file. Bạn thử bấm lại nhé.'); return; } }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], {type}));
   a.download = file; document.body.appendChild(a); a.click(); a.remove();
@@ -272,12 +305,12 @@ function renderClasses() {
   };
   $('#newClass').onkeydown = e => { if (e.key === 'Enter') $('#addClass').click(); };
   document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { db.current = b.dataset.sel; save(); view = 'today'; render(); });
-  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = prompt('Tên lớp mới:', x.name); if (n?.trim()) { x.name = n.trim(); save(); render(); } });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const x = db.classes.find(k => k.id === b.dataset.del); if (confirm(`Xoá lớp ${x.name} và toàn bộ điểm danh của lớp này?`)) { db.classes = db.classes.filter(k => k !== x); if (db.current === x.id) db.current = db.classes[0]?.id; save(); render(); } });
+  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = await ask('Tên lớp mới:', {input: x.name, ok: 'Lưu'}); if (n?.trim()) { x.name = n.trim(); save(); render(); } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.del); if (await ask(`Xoá lớp ${x.name} và toàn bộ điểm danh của lớp này?`, {ok: 'Xoá lớp', danger: true})) { db.classes = db.classes.filter(k => k !== x); if (db.current === x.id) db.current = db.classes[0]?.id; save(); render(); } });
   $('#backup').onclick = () => download(JSON.stringify(db, null, 1), `diem-danh_sao-luu_${today()}.json`, 'application/json');
   $('#restore').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
-    f.text().then(t => { const d = JSON.parse(t); if (!d.classes) throw 0; if (confirm('Thay toàn bộ dữ liệu hiện tại bằng file này?')) { db = d; save(); render(); } }).catch(() => alert('File không hợp lệ.'));
+    f.text().then(async t => { const d = JSON.parse(t); if (!d.classes) throw 0; if (await ask('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?', {ok: 'Khôi phục', danger: true})) { db = d; save(); render(); } }).catch(() => tell('File không hợp lệ. Hãy chọn đúng file sao lưu .json tải từ web này.'));
   };
   if (!c) return;
   const find = id => c.students.find(s => s.id === id);
@@ -290,10 +323,10 @@ function renderClasses() {
     c.students.sort((a, b) => key(a.name).localeCompare(key(b.name), 'vi')); save(); render();
   };
   document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = c.students.indexOf(find(b.dataset.up)); let j = i - 1; while (j >= 0 && c.students[j].archived) j--; if (j >= 0) { [c.students[i], c.students[j]] = [c.students[j], c.students[i]]; save(); render(); } });
-  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = () => { const s = find(b.dataset.sren); const n = prompt('Sửa tên:', s.name); if (n?.trim()) { s.name = n.trim(); save(); render(); } });
-  document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = async () => { const s = find(b.dataset.sren); const n = await ask('Sửa tên:', {input: s.name, ok: 'Lưu'}); if (n?.trim()) { s.name = n.trim(); save(); render(); } });
+  document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => {
     const s = find(b.dataset.sdel);
-    if (!confirm(`Xoá ${s.name} khỏi lớp? (Điểm danh cũ vẫn giữ trong lịch sử)`)) return;
+    if (!await ask(`Xoá ${s.name} khỏi lớp? Điểm danh cũ vẫn giữ trong lịch sử.`, {ok: 'Xoá', danger: true})) return;
     const used = Object.values(c.att).some(d => d[s.id]);
     if (used) s.archived = true; else c.students = c.students.filter(x => x !== s);
     save(); render();
