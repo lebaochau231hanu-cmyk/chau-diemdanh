@@ -94,6 +94,8 @@
   .modal .box{max-width:420px;width:100%}
   .modal p{margin:0 0 12px}
   .modal input{width:100%}
+  .sync{font-size:14px;font-weight:600;min-height:21px;color:var(--muted)}.sync.ok{color:var(--ok)}.sync.err{color:var(--bad)}
+  a.btn{text-decoration:none;display:inline-block}
   .note-bar{border-radius:14px;padding:10px 14px;margin-bottom:16px;font-weight:600;background:var(--b-bg);color:var(--b-ink)}
   .note-bar.warn{background:var(--p-bg);color:var(--p-ink)}
   .ro .seg button,.ro .note{pointer-events:none}
@@ -140,11 +142,15 @@ function ask(msg, {input = null, ok = 'Đồng ý', danger = false, cancel = tru
 }
 const tell = msg => ask(msg, {ok: 'OK', cancel: false});
 
+/* ---------- CÀI ĐẶT ----------
+   Dán link Web App của Google Apps Script vào giữa hai dấu '' (xem README.md).
+   Để trống thì web chỉ lưu trong trình duyệt của máy đang dùng. */
+const SHEET_URL = '';
+
 /* ---------- DỮ LIỆU ----------
-   Hai chế độ:
-   - "local": lưu trong trình duyệt (khi mở file index.html trực tiếp)
-   - "cloud": bảng chung trên claude.ai, mọi người mở link cùng thấy, cập nhật trực tiếp
-   Mô hình trong bộ nhớ giống nhau: {classes:[{id,name,created,students:[{id,name,archived}],att:{date:{sid:{s,n}}}}]} */
+   Mô hình trong bộ nhớ: {classes:[{id,name,created,students:[{id,name,archived}],att:{date:{sid:{s,n}}}}]}
+   Luôn có bản sao trong trình duyệt để mở nhanh và dùng được khi mất mạng.
+   Khi có SHEET_URL: mọi thay đổi được gửi lên Google Sheet; mở máy khác sẽ tải về từ Google Sheet. */
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 function loadLocal() {
@@ -152,115 +158,119 @@ function loadLocal() {
   return {classes: [], current: null};
 }
 let db = loadLocal();
-let mode = 'local';          // 'local' | 'cloud'
-let store = null;            // namespace db của claude.ai
-let canWrite = true;
-let loading = false;
+const mode = SHEET_URL ? 'sheet' : 'local';
+const canWrite = true;
+let loading = mode === 'sheet' && !db.classes.length;
 let loadNote = '';
+let sheetLink = lsGet(KEY + ':sheetUrl') || '';
 let current = lsGet(KEY + ':current') || db.current || null;
-let attCache = {};           // cloud: classId -> {date: marks}
-let unsubAtt = null, attFor = null;
 
 function saveLocal() {
-  if (mode !== 'local') return;
   db.current = current;
-  if (!lsSet(KEY, JSON.stringify(db)) && !saveLocal.warned) { saveLocal.warned = true; tell('Trình duyệt này không cho lưu dữ liệu (có thể đang ở chế độ ẩn danh). Điểm danh sẽ mất khi tải lại trang.'); }
+  if (!lsSet(KEY, JSON.stringify(db)) && mode === 'local' && !saveLocal.warned) { saveLocal.warned = true; tell('Trình duyệt này không cho lưu dữ liệu (có thể đang ở chế độ ẩn danh). Điểm danh sẽ mất khi tải lại trang.'); }
 }
-function setCurrent(id) { current = id; lsSet(KEY + ':current', id || ''); saveLocal(); if (mode === 'cloud') subscribeAtt(); }
+function setCurrent(id) { current = id; lsSet(KEY + ':current', id || ''); saveLocal(); }
 
-/* Ghi lên bảng chung: mỗi tài liệu ghi lần lượt, không chồng lên nhau */
-const chains = {};
-function queueWrite(path, fn) {
-  chains[path] = (chains[path] || Promise.resolve()).then(fn).catch(e => {
-    if (e?.code === 'invalid_argument') { canWrite = false; render(); tell('Bạn chỉ có quyền xem bảng điểm danh này, không sửa được. Nhờ chủ bảng cấp quyền Contributor (Share → quyền chỉnh sửa).'); }
-    else if (e?.code === 'quota_exceeded') tell('Bảng chung đã đầy dung lượng. Hãy xoá bớt lớp cũ không dùng nữa rồi thử lại.');
-    else tell('Chưa lưu được thay đổi lên bảng chung (mạng chập chờn?). Bạn thử lại sau ít phút nhé.');
-  });
-  return chains[path];
+/* --- Gửi lên Google Sheet: hàng đợi lưu cả trong trình duyệt, mất mạng thì gửi lại sau --- */
+let outbox = (() => { try { return JSON.parse(lsGet(KEY + ':outbox')) || []; } catch (e) { return []; } })();
+let sending = false, syncState = outbox.length ? 'wait' : 'ok';
+const saveOutbox = () => lsSet(KEY + ':outbox', JSON.stringify(outbox));
+const getKey = () => lsGet(KEY + ':key') || '';
+
+async function api(body) {
+  const r = await fetch(SHEET_URL, {method: 'POST', body: JSON.stringify({...body, key: getKey()})});
+  const j = await r.json();
+  if (!j.ok && j.error === 'wrong_key') { await askKey(); throw new Error('key'); }
+  if (!j.ok) throw new Error(j.error || 'error');
+  return j;
 }
-const classDoc = c => ({name: c.name, created: c.created || Date.now(), students: c.students});
-const attId = (c, d) => c.id + '_' + d;
+let askingKey = null;
+function askKey() {
+  return askingKey ||= ask('Nhập mật khẩu điểm danh (hỏi người quản lý web):', {input: '', ok: 'Lưu'})
+    .then(k => { if (k != null) lsSet(KEY + ':key', k.trim()); askingKey = null; });
+}
+function send(op) {
+  if (mode !== 'sheet') return;
+  // gộp các lần bấm điểm danh liên tiếp của cùng một ngày thành một lần gửi
+  const last = outbox[outbox.length - 1];
+  if (op.op === 'marks' && last && last.op === 'marks' && last.cls === op.cls && last.date === op.date && !sending) {
+    for (const [sid, v] of Object.entries(op.patch)) last.patch[sid] = {...last.patch[sid], ...v};
+  } else outbox.push(op);
+  saveOutbox(); syncState = 'wait'; showSync();
+  clearTimeout(send.t); send.t = setTimeout(flush, op.op === 'marks' ? 700 : 0);
+}
+async function flush() {
+  if (sending || !outbox.length) return;
+  sending = true; syncState = 'wait'; showSync();
+  try {
+    while (outbox.length) { await api(outbox[0]); outbox.shift(); saveOutbox(); }
+    syncState = 'ok';
+  } catch (e) {
+    syncState = 'err'; clearTimeout(flush.t); flush.t = setTimeout(flush, 15000);
+  }
+  sending = false; showSync();
+}
+function showSync() {
+  const el = $('#sync'); if (!el) return;
+  el.className = 'sync ' + syncState;
+  el.textContent = mode !== 'sheet' ? '' : syncState === 'ok' ? '✓ Đã lưu vào Google Sheet' : syncState === 'wait' ? 'Đang lưu…' : '⚠ Chưa lưu được (mất mạng?), sẽ tự thử lại';
+}
+
+/* --- Tải dữ liệu từ Google Sheet --- */
+async function pull() {
+  if (mode !== 'sheet' || sending || outbox.length) return;
+  try {
+    const r = await fetch(SHEET_URL + '?op=all&key=' + encodeURIComponent(getKey()));
+    const j = await r.json();
+    if (!j.ok && j.error === 'wrong_key') { await askKey(); return pull(); }
+    if (!j.ok) throw new Error(j.error);
+    if (sending || outbox.length) return;     // có thay đổi mới trong lúc tải: giữ bản trên máy
+    const classes = j.data.classes.map(c => ({...c, att: {}}));
+    const byId = Object.fromEntries(classes.map(c => [c.id, c]));
+    j.data.att.forEach(a => { const c = byId[a.cls]; if (c) ((c.att[a.date] ||= {})[a.sid] = {s: a.s, n: a.n}); });
+    classes.sort((a, b) => (a.created || 0) - (b.created || 0));
+    db = {classes, current};
+    if (!classes.find(c => c.id === current)) current = classes[0]?.id || null;
+    if (j.sheetUrl) { sheetLink = j.sheetUrl; lsSet(KEY + ':sheetUrl', sheetLink); }
+    saveLocal(); loading = false; loadNote = '';
+    softRender();
+  } catch (e) {
+    loading = false;
+    loadNote = db.classes.length ? 'Chưa tải được dữ liệu mới nhất từ Google Sheet, đang hiện bản lưu trên máy này.' : 'Chưa kết nối được Google Sheet. Kiểm tra mạng rồi tải lại trang.';
+    softRender();
+  }
+}
 
 const ops = {
   marks(c, d, patch) {                 // patch: {sid: {s?, n?}}
-    const exists = !!c.att[d];
     const day = (c.att[d] ||= {});
-    for (const [sid, v] of Object.entries(patch)) day[sid] = {...day[sid], ...v};
-    if (mode === 'local') {
-      for (const sid of Object.keys(day)) if (!day[sid].s && !day[sid].n) delete day[sid];
-      if (!Object.keys(day).length) delete c.att[d];
-      return saveLocal();
+    for (const [sid, v] of Object.entries(patch)) {
+      day[sid] = {...day[sid], ...v};
+      if (!day[sid].s && !day[sid].n) delete day[sid];
     }
-    const ref = store.collection('att').doc(attId(c, d));
-    queueWrite(ref.path, () => exists ? ref.update({marks: patch}) : ref.set({cls: c.id, date: d, marks: clone(day)}));
+    if (!Object.keys(day).length) delete c.att[d];
+    saveLocal(); send({op: 'marks', cls: c.id, date: d, patch});
   },
-  clearDay(c, d) {
-    delete c.att[d];
-    if (mode === 'local') return saveLocal();
-    const ref = store.collection('att').doc(attId(c, d));
-    queueWrite(ref.path, () => ref.delete());
-  },
-  putClass(c) {
-    if (mode === 'local') return saveLocal();
-    const ref = store.collection('classes').doc(c.id);
-    const body = clone(classDoc(c));
-    queueWrite(ref.path, () => ref.set(body));
-  },
+  clearDay(c, d) { delete c.att[d]; saveLocal(); send({op: 'clearDay', cls: c.id, date: d}); },
+  putClass(c) { saveLocal(); send({op: 'putClass', c: {id: c.id, name: c.name, created: c.created, students: c.students}}); },
   delClass(c) {
     db.classes = db.classes.filter(k => k !== c);
-    if (current === c.id) setCurrent(db.classes[0]?.id || null);
-    if (mode === 'local') return saveLocal();
-    const ref = store.collection('classes').doc(c.id);
-    queueWrite(ref.path, () => ref.delete());
-    store.collection('att').where('cls', '==', c.id).get().then(q => q.docs.forEach(d => { const r = store.collection('att').doc(d.id); queueWrite(r.path, () => r.delete()); })).catch(() => {});
+    if (current === c.id) current = db.classes[0]?.id || null;
+    saveLocal(); send({op: 'delClass', id: c.id});
   },
-  async replaceAll(data) {
+  replaceAll(data) {
     if (mode === 'local') { db = data; current = data.current || data.classes[0]?.id || null; return saveLocal(); }
     for (const c of data.classes) {
-      if (!c.created) c.created = Date.now();
+      c.created ||= Date.now(); c.att ||= {};
+      const old = db.classes.find(k => k.id === c.id);
+      if (old) db.classes.splice(db.classes.indexOf(old), 1, c); else db.classes.push(c);
       ops.putClass(c);
-      for (const [d, marks] of Object.entries(c.att || {})) {
-        const ref = store.collection('att').doc(attId(c, d));
-        queueWrite(ref.path, () => ref.set({cls: c.id, date: d, marks: clone(marks)}));
-      }
+      for (const [d, marks] of Object.entries(c.att)) send({op: 'marks', cls: c.id, date: d, patch: clone(marks)});
     }
     setCurrent(data.classes[0]?.id || current);
   }
 };
 
-/* Kết nối bảng chung (chỉ có khi mở trên claude.ai) */
-async function connectCloud() {
-  if (!window.claude?.use) return;
-  const s = await window.claude.use('db').catch(() => null);
-  if (!s) return;
-  store = s; mode = 'cloud'; loading = true; db = {classes: []};
-  $('#modeNote').textContent = 'Bảng điểm danh chung: ai mở link cũng thấy cùng dữ liệu, cập nhật trực tiếp.';
-  const user = await window.claude.use('user').catch(() => null);
-  const w = user ? await user.can('data.write').catch(() => null) : null;
-  canWrite = w !== false;
-  render();
-  const timer = setTimeout(() => { if (loading) { loadNote = 'Chưa tải được bảng chung. Kiểm tra mạng rồi đợi thêm chút nhé.'; render(); } }, 10000);
-  store.collection('classes').orderBy('created').onSnapshot(snap => {
-    if (!snap.metadata.fromCache) { clearTimeout(timer); loading = false; loadNote = ''; }
-    else if (loading && snap.size) loading = false;
-    db.classes = snap.docs.map(d => ({id: d.id, ...clone(d.data()), att: attCache[d.id] || {}}));
-    if (!db.classes.find(c => c.id === current)) current = db.classes[0]?.id || null;
-    subscribeAtt();
-    softRender();
-  }, () => { clearTimeout(timer); loading = false; loadNote = 'Không mở được bảng chung. Hãy tải lại trang.'; render(); });
-}
-function subscribeAtt() {
-  const c = cls();
-  if (!store || !c || attFor === c.id) return;
-  unsubAtt?.(); attFor = c.id;
-  unsubAtt = store.collection('att').where('cls', '==', c.id).onSnapshot(snap => {
-    const m = {};
-    snap.docs.forEach(d => { const v = d.data(); m[v.date] = clone(v.marks || {}); });
-    attCache[c.id] = m;
-    const live = db.classes.find(k => k.id === c.id); if (live) live.att = m;
-    softRender();
-  }, () => {});
-}
 /* Không vẽ lại khi đang gõ chữ, để khỏi mất chữ đang nhập */
 let renderPending = false;
 function softRender() {
@@ -287,17 +297,16 @@ function bindClassPicker() {
   if (p) p.onchange = () => { setCurrent(p.value); render(); };
 }
 function banner() {
-  if (loadNote) return `<div class="note-bar warn">${esc(loadNote)}</div>`;
-  if (mode === 'cloud' && !canWrite) return `<div class="note-bar">Bạn đang xem bảng điểm danh (chỉ xem, không sửa được).</div>`;
-  return '';
+  return loadNote ? `<div class="note-bar warn">${esc(loadNote)}</div>` : '';
 }
 
 function render() {
-  if (loading) { $('#app').innerHTML = banner() + '<div class="panel"><div class="empty">Đang tải bảng điểm danh…</div></div>'; return; }
+  if (loading) { $('#app').innerHTML = '<div class="panel"><div class="empty">Đang tải dữ liệu từ Google Sheet…</div></div>'; return; }
   if (!db.classes.length && view !== 'classes') view = 'classes';
   document.body.classList.toggle('ro', !canWrite);
   ({today: renderToday, history: renderHistory, classes: renderClasses})[view]();
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === view));
+  showSync();
 }
 
 /* ---------- ĐIỂM DANH ---------- */
@@ -316,7 +325,7 @@ function renderToday() {
       ${canWrite ? `<button class="btn" id="allC">Tất cả có mặt</button>
       <button class="btn ghost" id="clearDay">Xoá ngày này</button>` : ''}
       <div class="spacer"></div>
-      <span class="saved" id="saved"></span>
+      <span class="sync" id="sync"></span>
     </div>
     <div class="stats">
       <div class="stat s-c"><b>${count('c')}</b><span>Có mặt</span></div>
@@ -351,7 +360,7 @@ function renderToday() {
     r.querySelector('.note').onchange = e => { ops.marks(c, date, {[id]: {n: e.target.value.trim()}}); flash(); };
   });
 }
-function flash() { const el = $('#saved'); if (el) { el.textContent = '✓ Đã lưu'; clearTimeout(flash.t); flash.t = setTimeout(() => el.textContent = '', 1500); } }
+function flash() { if (mode === 'sheet') return showSync(); const el = $('#sync'); if (el) { el.className = 'sync ok'; el.textContent = '✓ Đã lưu'; clearTimeout(flash.t); flash.t = setTimeout(() => el.textContent = '', 1500); } }
 
 /* ---------- LỊCH SỬ ---------- */
 function monthDays(c) {
@@ -414,13 +423,10 @@ async function download(text, file, type) {
 /* ---------- LỚP & HỌC SINH ---------- */
 function renderClasses() {
   const c = cls();
-  const local = mode === 'cloud' ? loadLocal() : null;
-  const offerMigrate = mode === 'cloud' && canWrite && local.classes.length > 0 && !lsGet(KEY + ':migrated');
   const w = canWrite;
   $('#app').innerHTML = banner() + `
     <h1>Lớp &amp; <mark>học sinh</mark></h1>
     <p class="lead">${w ? 'Tạo lớp, dán danh sách học sinh (mỗi dòng một tên), sao lưu dữ liệu.' : 'Danh sách lớp và học sinh.'}</p>
-    ${offerMigrate ? `<div class="note-bar">Máy này còn ${local.classes.length} lớp điểm danh lưu riêng từ trước. <button class="btn" id="migrate" style="margin-left:8px">Đưa lên bảng chung</button></div>` : ''}
     <div class="grid2">
       <div class="box">
         <h3>Các lớp</h3>
@@ -428,8 +434,8 @@ function renderClasses() {
           <button class="btn ghost" data-sel="${x.id}">Chọn</button>${w ? `<button class="btn ghost" data-ren="${x.id}">Đổi tên</button><button class="btn ghost danger" data-del="${x.id}">Xoá</button>` : ''}</li>`).join('') || `<li class="muted">${w ? 'Chưa có lớp nào. Thêm lớp đầu tiên ở ô bên dưới.' : 'Chưa có lớp nào.'}</li>`}</ul>
         ${w ? `<div class="bar" style="margin-top:12px"><input type="text" id="newClass" placeholder="Tên lớp, vd: 6A1" style="flex:1"><button class="btn primary" id="addClass">Thêm lớp</button></div>` : ''}
         <h3 style="margin-top:18px">Sao lưu</h3>
-        <p class="muted">${mode === 'cloud' ? 'Dữ liệu nằm trên bảng chung. Thỉnh thoảng tải file sao lưu về cho chắc.' : 'Dữ liệu chỉ nằm trên trình duyệt này. Tải file sao lưu về để không mất, hoặc để chuyển sang máy khác.'}</p>
-        <div class="bar"><button class="btn" id="backup">Tải file sao lưu</button>${w ? '<label class="btn">Khôi phục từ file<input type="file" id="restore" accept=".json" hidden></label>' : ''}</div>
+        <p class="muted">${mode === 'sheet' ? 'Dữ liệu được lưu vào Google Sheet, mở máy nào cũng thấy. Có thể tải file sao lưu về cho chắc.' : 'Dữ liệu chỉ nằm trên trình duyệt này. Tải file sao lưu về để không mất, hoặc để chuyển sang máy khác.'}</p>
+        <div class="bar">${sheetLink ? `<a class="btn primary" href="${esc(sheetLink)}" target="_blank" rel="noopener">Mở Google Sheet</a>` : ''}<button class="btn" id="backup">Tải file sao lưu</button>${w ? '<label class="btn">Khôi phục từ file<input type="file" id="restore" accept=".json" hidden></label>' : ''}</div>
       </div>
       ${c ? `<div class="box">
         <h3>Học sinh lớp ${esc(c.name)}</h3>
@@ -443,12 +449,6 @@ function renderClasses() {
   document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { setCurrent(b.dataset.sel); view = 'today'; render(); });
   $('#backup').onclick = () => download(JSON.stringify({classes: db.classes, current}, null, 1), `diem-danh_sao-luu_${today()}.json`, 'application/json');
   if (!w) return;
-  if (offerMigrate) $('#migrate').onclick = async () => {
-    if (!await ask(`Đưa ${local.classes.length} lớp từ máy này lên bảng chung? Mọi người mở link sẽ thấy các lớp này.`, {ok: 'Đưa lên'})) return;
-    const ids = new Set(db.classes.map(k => k.id));
-    await ops.replaceAll({classes: local.classes.filter(k => !ids.has(k.id))});
-    lsSet(KEY + ':migrated', '1'); render(); tell('Đã đưa dữ liệu lên bảng chung.');
-  };
   $('#addClass').onclick = () => {
     const n = $('#newClass').value.trim(); if (!n) return;
     const x = {id: uid(), name: n, created: Date.now(), students: [], att: {}};
@@ -461,7 +461,7 @@ function renderClasses() {
     const f = e.target.files[0]; if (!f) return;
     f.text().then(async t => {
       const d = JSON.parse(t); if (!Array.isArray(d.classes)) throw 0;
-      const msg = mode === 'cloud' ? 'Thêm các lớp trong file này vào bảng chung? Lớp trùng sẽ được ghi đè bằng dữ liệu trong file.' : 'Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?';
+      const msg = mode === 'sheet' ? 'Thêm các lớp trong file này vào Google Sheet? Lớp trùng sẽ được ghi đè bằng dữ liệu trong file.' : 'Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?';
       if (await ask(msg, {ok: 'Khôi phục', danger: true})) { await ops.replaceAll(d); render(); }
     }).catch(() => tell('File không hợp lệ. Hãy chọn đúng file sao lưu .json tải từ web này.'));
   };
@@ -490,7 +490,13 @@ function renderClasses() {
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { view = t.dataset.v; render(); });
 if (!current && db.classes[0]) current = db.classes[0].id;
 render();
-connectCloud();
+if (mode === 'sheet') {
+  $('#modeNote').textContent = 'Dữ liệu lưu vào Google Sheet: mở trên máy nào cũng thấy kết quả điểm danh cũ.';
+  flush(); pull();
+  setInterval(() => { if (document.visibilityState === 'visible') { flush(); pull(); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); pull(); } });
+  addEventListener('online', flush);
+}
 </script>
 </body>
 </html>
