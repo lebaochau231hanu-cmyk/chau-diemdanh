@@ -5,8 +5,8 @@ Web điểm danh học sinh (giao diện tiếng Anh). *Designed by Le Bao Chau.
 Link web (sau khi bật GitHub Pages): https://lebaochau231hanu-cmyk.github.io/chau-diemdanh/
 
 - `index.html`: toàn bộ web
-  - **Take attendance**: chọn lớp, ngày; đánh dấu Present / Late / Excused / Unexcused, ghi chú, rồi bấm **Save** để lưu vào Google Sheet
-  - **History**: bảng theo tháng, tổng số buổi, xuất Excel (CSV)
+  - **Take attendance**: chọn lớp, ngày; đánh dấu Present / Excused / Unexcused, ghi chú, rồi bấm **Save** để lưu vào Google Sheet. Ngày đã lưu sẽ khoá lại, bấm **Edit** để sửa
+  - **History**: bảng theo tháng có số thứ tự, tổng số buổi, bấm **Edit** để sửa ngay trong bảng, xuất Excel (CSV)
   - **Classes & students**: thêm lớp, dán danh sách tên, sắp xếp, sao lưu / khôi phục (file .json), mở Google Sheet
 - `apps-script.gs`: đoạn code dán vào Google Sheet để web lưu điểm danh vào đó
 

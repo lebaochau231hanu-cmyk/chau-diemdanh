@@ -45,10 +45,11 @@
   .btn.ghost{border-color:transparent;background:none;color:var(--muted);padding:6px 10px}
   .btn.danger{color:#c43c5b}
   .btn.primary.danger{background:#e2557a;border-color:#e2557a;color:#fff}
-  a.btn{text-decoration:none;display:inline-block}
+  a.btn{text-decoration:none;display:inline-block;color:var(--ink)}
+  a.btn.primary{color:var(--purple-ink)}
   .btn.save{font-weight:800;padding:10px 26px;box-shadow:0 4px 0 #4b3aa8}
   .btn.save:disabled{box-shadow:none;background:var(--g-bg);border-color:var(--g-line);color:var(--g-ink);opacity:1}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
   .stat{border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 var(--shadow)}
   .stat b{display:block;font-size:30px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
   .stat span{font-size:14px;font-weight:600;opacity:.85}
@@ -78,6 +79,14 @@
   th.n{background:var(--th)}
   td.c{color:var(--g-ink);background:#f0fbf5;font-weight:700}td.m{color:var(--y-ink);background:#fffaeb;font-weight:700}
   td.p{color:var(--b-ink);background:#f1f7ff;font-weight:700}td.k{color:var(--p-ink);background:#fff3f7;font-weight:700}
+  .note-bar.saved-bar{background:var(--g-bg);color:var(--g-ink)}
+  .panel.locked .seg button:not(.on){opacity:.45}
+  .panel.locked .seg button.on{opacity:1}
+  td.no,th.no{color:var(--muted);font-weight:600;min-width:44px;width:44px;position:sticky;left:0;background:#fff}
+  th.no{background:var(--th)}
+  td.n,th.n{left:44px!important}
+  table.editing td.cell{cursor:pointer}
+  table.editing td.cell:hover{outline:2px solid var(--purple);outline-offset:-2px}
   .legend{font-size:14px;color:var(--muted);margin:10px 2px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   .box{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
@@ -94,7 +103,7 @@
   footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
   @media (max-width:760px){
     header,main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-    .stats{grid-template-columns:repeat(2,1fr)}
+    .stats{gap:8px}.stat{padding:10px 12px}.stat b{font-size:24px}
     .row{grid-template-columns:28px 1fr;padding:10px 12px}
     .row .seg,.row .note{grid-column:1/-1}
     .grid2{grid-template-columns:1fr}
@@ -124,7 +133,7 @@ const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwJkMrDnkboj87OdhtwkS
 
 const KEY = 'chau-attendance-v2';
 const ST = {c: 'Present', m: 'Late', p: 'Excused absence', k: 'Unexcused absence'};
-const BTN = {c: 'Present', m: 'Late', p: 'Excused', k: 'Unexcused'};
+const BTN = {c: 'Present', p: 'Excused', k: 'Unexcused'};
 const SHORT = {c: 'P', m: 'L', p: 'E', k: 'U'};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -279,7 +288,7 @@ const ops = {
       const [cls, date] = k.split(SEP);
       send({op: 'marks', cls, date, patch});
     }
-    drafts = {}; saveDrafts();
+    drafts = {}; saveDrafts(); editing.clear(); histEdit = false;
     showSync.savedLocal = true; showSync();
   },
   /* classes & students: saved straight away */
@@ -370,42 +379,54 @@ function render() {
 }
 
 /* ---------- TAKE ATTENDANCE ---------- */
+const MARKS = ['c', 'p', 'k'];          // "Late" was removed; old "Late" records still show as L
+let editing = new Set();                 // days unlocked with Edit: "class␁date"
+let histEdit = false;
+const dayKey = (c, d) => c.id + SEP + d;
+function dayLocked(c, d) {
+  const k = dayKey(c, d);
+  return !!c.att[d] && Object.values(c.att[d]).some(isMarked) && !drafts[k] && !editing.has(k);
+}
 function renderToday() {
   const c = cls(); const list = active(c);
   const day = c.att[date] || {};
+  const locked = dayLocked(c, date);
   const count = k => list.filter(s => day[s.id]?.s === k).length;
   const marked = list.filter(s => isMarked(day[s.id])).length;
   const d = new Date(date + 'T00:00');
+  const dis = locked ? 'disabled' : '';
   $('#app').innerHTML = banner() + `
     <h1>Attendance <mark>${esc(c.name)}</mark></h1>
     <p class="lead">${WDL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${marked} of ${plural(list.length, 'student')} marked</p>
     <div class="bar">
       ${classPicker()}
       <input type="date" id="pickDate" value="${date}" aria-label="Choose date">
-      <button class="btn" id="allC">Mark all present</button>
-      <button class="btn ghost" id="clearDay">Clear this day</button>
+      ${locked ? '' : `<button class="btn" id="allC">Mark all present</button>
+      <button class="btn ghost" id="clearDay">Clear this day</button>`}
       <div class="spacer"></div>
-      <button class="btn primary save">Save</button>
+      ${locked ? '<button class="btn primary edit">Edit</button>' : '<button class="btn primary save">Save</button>'}
     </div>
+    ${locked ? `<div class="note-bar saved-bar">✓ This day is saved. Press <b>Edit</b> to make changes.</div>` : ''}
     <div class="stats">
-      <div class="stat s-c"><b>${count('c')}</b><span>Present</span></div>
-      <div class="stat s-m"><b>${count('m')}</b><span>Late</span></div>
+      <div class="stat s-c"><b>${count('c') + count('m')}</b><span>Present</span></div>
       <div class="stat s-p"><b>${count('p')}</b><span>Excused absence</span></div>
       <div class="stat s-k"><b>${count('k')}</b><span>Unexcused absence</span></div>
     </div>
-    <div class="panel">
+    <div class="panel${locked ? ' locked' : ''}">
       ${list.length ? list.map((s, i) => `
         <div class="row" data-id="${esc(s.id)}">
           <div class="no">${i + 1}</div>
           <div class="nm">${esc(s.name)}</div>
-          <div class="seg">${Object.keys(ST).map(k => `<button class="${k} ${day[s.id]?.s === k ? 'on' : ''}" data-k="${k}" title="${ST[k]}">${BTN[k]}</button>`).join('')}</div>
-          <input class="note" type="text" placeholder="Note" value="${esc(day[s.id]?.n || '')}">
+          <div class="seg">${MARKS.map(k => `<button class="${k} ${day[s.id]?.s === k || (k === 'c' && day[s.id]?.s === 'm') ? 'on' : ''}" data-k="${k}" title="${ST[k]}" ${dis}>${BTN[k]}</button>`).join('')}</div>
+          <input class="note" type="text" placeholder="${locked ? '' : 'Note'}" value="${esc(day[s.id]?.n || '')}" ${locked ? 'readonly' : ''}>
         </div>`).join('') : `<div class="empty">No students in this class yet. Add them in <b>Classes &amp; students</b>.</div>`}
     </div>
-    ${list.length ? `<div class="savebar"><span class="sync"></span><button class="btn primary save">Save</button></div>` : ''}
-    <p class="legend">Tap a button again to unmark it. Press <b>Save</b> when you're done${mode === 'sheet' ? ' and the attendance goes into the Google Sheet' : ''}.</p>`;
+    ${list.length ? `<div class="savebar"><span class="sync"></span>${locked ? '<button class="btn primary edit">Edit</button>' : '<button class="btn primary save">Save</button>'}</div>` : ''}
+    <p class="legend">${locked ? 'You can also change past days in <b>History</b>.' : `Tap a button again to unmark it. Press <b>Save</b> when you're done${mode === 'sheet' ? ' and the attendance goes into the Google Sheet' : ''}.`}</p>`;
   bindClassPicker();
   $('#pickDate').onchange = e => { if (e.target.value) { date = e.target.value; render(); } };
+  document.querySelectorAll('.btn.edit').forEach(b => b.onclick = () => { editing.add(dayKey(c, date)); render(); });
+  if (locked) return;
   $('#allC').onclick = () => {
     const patch = {}; list.forEach(s => { if (!isMarked(day[s.id])) patch[s.id] = {s: 'c'}; });
     if (Object.keys(patch).length) { ops.marks(c, date, patch); render(); }
@@ -419,8 +440,9 @@ function renderToday() {
   document.querySelectorAll('.row').forEach(r => {
     const id = r.dataset.id;
     r.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
-      const cur = (c.att[date] || {})[id] || {};
-      ops.marks(c, date, {[id]: {s: cur.s === b.dataset.k ? null : b.dataset.k}}); render();
+      const cur = ((c.att[date] || {})[id] || {}).s;
+      const same = cur === b.dataset.k || (b.dataset.k === 'c' && cur === 'm');
+      ops.marks(c, date, {[id]: {s: same ? null : b.dataset.k}}); render();
     });
     r.querySelector('.note').oninput = e => { ops.marks(c, date, {[id]: {n: e.target.value.trim()}}); };
   });
@@ -430,10 +452,12 @@ function renderToday() {
 function monthDays(c) {
   return Object.keys(c.att).filter(d => d.startsWith(month) && Object.values(c.att[d]).some(isMarked)).sort();
 }
+const CYCLE = ['', 'c', 'p', 'k'];
 function renderHistory() {
   const c = cls(); const days = monthDays(c);
   const studs = c.students.filter(s => !s.archived || days.some(d => c.att[d][s.id]));
   const [y, m] = month.split('-');
+  const ed = histEdit || Object.keys(drafts).some(k => k.startsWith(c.id + SEP + month));
   $('#app').innerHTML = banner() + `
     <h1>History <mark>${esc(c.name)}</mark></h1>
     <p class="lead">${MONTHS[+m - 1]} ${y} · ${plural(days.length, 'lesson')} recorded</p>
@@ -441,35 +465,44 @@ function renderHistory() {
       ${classPicker()}
       <input type="month" id="pickMonth" value="${month}" aria-label="Choose month">
       <div class="spacer"></div>
-      ${sheetLink ? `<a class="btn primary" href="${esc(sheetLink)}" target="_blank" rel="noopener">Open Google Sheet</a>` : ''}
+      ${days.length ? (ed ? '<button class="btn primary save">Save</button>' : '<button class="btn primary" id="histEdit">Edit</button>') : ''}
+      ${sheetLink ? `<a class="btn" href="${esc(sheetLink)}" target="_blank" rel="noopener">Open Google Sheet</a>` : ''}
       <button class="btn" id="exMonth">Export this month (Excel)</button>
       <button class="btn" id="exAll">Export all (Excel)</button>
     </div>
-    ${days.length ? `<div class="tbl-wrap"><table>
-      <thead><tr><th class="n">Student</th>${days.map(d => `<th><a href="#" data-d="${d}" title="Open this day">${WD[new Date(d + 'T00:00').getDay()]}<br>${d.slice(8)}/${d.slice(5, 7)}</a></th>`).join('')}
-        <th>P</th><th>L</th><th>E</th><th>U</th><th>Attended</th></tr></thead>
-      <tbody>${studs.map(s => {
+    ${ed && days.length ? `<div class="note-bar">Editing: click a cell to change it (P → E → U → empty). Press <b>Save</b> when you're done. <span class="sync"></span></div>` : ''}
+    ${days.length ? `<div class="tbl-wrap"><table class="${ed ? 'editing' : ''}">
+      <thead><tr><th class="no">No.</th><th class="n">Student</th>${days.map(d => `<th><a href="#" data-d="${d}" title="Open this day">${WD[new Date(d + 'T00:00').getDay()]}<br>${d.slice(8)}/${d.slice(5, 7)}</a></th>`).join('')}
+        <th>P</th><th>E</th><th>U</th><th>Attended</th></tr></thead>
+      <tbody>${studs.map((s, i) => {
         const t = {c: 0, m: 0, p: 0, k: 0};
-        const cells = days.map(d => { const v = c.att[d][s.id]; if (v?.s) t[v.s]++; return `<td class="${v?.s || ''}" title="${v ? esc((ST[v.s] || '') + (v.n ? ' – ' + v.n : '')) : ''}">${v?.s ? SHORT[v.s] : '·'}${v?.n ? '*' : ''}</td>`; }).join('');
-        const tot = t.c + t.m + t.p + t.k;
-        return `<tr><td class="n">${esc(s.name)}</td>${cells}<td>${t.c}</td><td>${t.m}</td><td>${t.p}</td><td>${t.k}</td><td>${tot ? Math.round((t.c + t.m) / tot * 100) + '%' : '–'}</td></tr>`;
+        const cells = days.map(d => { const v = c.att[d][s.id]; if (v?.s) t[v.s]++;
+          return `<td class="${v?.s || ''}${ed ? ' cell' : ''}" data-d="${d}" data-s="${esc(s.id)}" title="${v ? esc((ST[v.s] || '') + (v.n ? ' – ' + v.n : '')) : ''}">${v?.s ? SHORT[v.s] : '·'}${v?.n ? '*' : ''}</td>`; }).join('');
+        const pres = t.c + t.m, tot = pres + t.p + t.k;
+        return `<tr><td class="no">${i + 1}</td><td class="n">${esc(s.name)}</td>${cells}<td>${pres}</td><td>${t.p}</td><td>${t.k}</td><td>${tot ? Math.round(pres / tot * 100) + '%' : '–'}</td></tr>`;
       }).join('')}</tbody></table></div>
-      <p class="legend">P = present · L = late · E = excused absence · U = unexcused absence · * = has a note (hover to read). Click a date to open that day.</p>`
+      <p class="legend">P = present · E = excused absence · U = unexcused absence · * = has a note (hover to read). Click a date to open that day${ed ? '' : ' or press Edit to change it here'}.</p>`
     : `<div class="panel"><div class="empty">No attendance recorded in this month yet.</div></div>`}`;
   bindClassPicker();
   $('#pickMonth').onchange = e => { if (e.target.value) { month = e.target.value; render(); } };
   document.querySelectorAll('th a[data-d]').forEach(a => a.onclick = e => { e.preventDefault(); date = a.dataset.d; view = 'today'; render(); });
+  $('#histEdit') && ($('#histEdit').onclick = () => { histEdit = true; render(); });
+  if (ed) document.querySelectorAll('td.cell').forEach(td => td.onclick = () => {
+    const cur = (c.att[td.dataset.d] || {})[td.dataset.s]?.s || '';
+    const next = CYCLE[(CYCLE.indexOf(cur === 'm' ? 'c' : cur) + 1) % CYCLE.length];
+    ops.marks(c, td.dataset.d, {[td.dataset.s]: {s: next || null}}); render();
+  });
   $('#exMonth').onclick = () => exportCSV(c, days, `attendance_${slug(c.name)}_${month}.csv`);
   $('#exAll').onclick = () => exportCSV(c, Object.keys(c.att).filter(d => Object.values(c.att[d]).some(isMarked)).sort(), `attendance_${slug(c.name)}_all.csv`);
 }
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').toLowerCase();
 function exportCSV(c, days, file) {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = [['No.', 'Student', ...days.map(fmtDate), 'Present', 'Late', 'Excused', 'Unexcused', 'Notes']];
+  const rows = [['No.', 'Student', ...days.map(fmtDate), 'Present', 'Excused', 'Unexcused', 'Notes']];
   c.students.forEach((s, i) => {
     const t = {c: 0, m: 0, p: 0, k: 0}; const notes = [];
     const cells = days.map(d => { const v = c.att[d]?.[s.id]; if (v?.s) t[v.s]++; if (v?.n) notes.push(fmtDate(d) + ': ' + v.n); return v?.s ? SHORT[v.s] : ''; });
-    rows.push([i + 1, s.name, ...cells, t.c, t.m, t.p, t.k, notes.join('; ')]);
+    rows.push([i + 1, s.name, ...cells, t.c + t.m, t.p, t.k, notes.join('; ')]);
   });
   download('﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), file, 'text/csv;charset=utf-8');
 }
