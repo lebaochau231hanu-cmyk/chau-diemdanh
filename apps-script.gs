@@ -69,33 +69,89 @@ function now() { return Utilities.formatDate(new Date(), Session.getScriptTimeZo
 function toVN(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function toISO(vn) { var p = vn.split('/'); return p[2] + '-' + p[1] + '-' + p[0]; }
 
-/* ---------- Upgrade older sheets (Vietnamese tab names, ID columns) ---------- */
+/* ---------- Tidy up older or hand-edited sheets ----------
+   Earlier versions used Vietnamese tab names and extra ID columns, and rows may be mixed.
+   This reads every row, works out what each value is, and rewrites the three tabs in the
+   current layout. The old tabs are kept, renamed "Old ...", so nothing is ever lost. */
+var ID_RE = /^[a-z0-9]{8}$/;
+var TS_RE = /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/;
 function migrate() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var need = false;
   Object.keys(NAMES).forEach(function (k) {
-    var oldS = ss.getSheetByName(OLD_NAMES[k]), newS = ss.getSheetByName(NAMES[k]);
-    if (oldS && (!newS || newS.getLastRow() < 2)) { if (newS) ss.deleteSheet(newS); oldS.setName(NAMES[k]); }
+    if (ss.getSheetByName(OLD_NAMES[k])) need = true;
+    var s = ss.getSheetByName(NAMES[k]);
+    if (!s) return;
+    var w = Math.max(s.getLastColumn(), COLS[k].length);
+    var head = s.getRange(1, 1, 1, w).getDisplayValues()[0];
+    for (var i = 0; i < w; i++) if ((head[i] || '') !== (COLS[k][i] || '')) need = true;
+    if (s.getLastRow() > 1 && w > COLS[k].length && s.getRange(2, COLS[k].length + 1, s.getLastRow() - 1, w - COLS[k].length).getDisplayValues().some(function (r) { return r.some(function (v) { return v !== ''; }); })) need = true;
   });
-  var dd = ss.getSheetByName(NAMES.dd);
-  if (!dd || dd.getLastRow() < 1) return;
-  var head = dd.getRange(1, 1, 1, 8).getDisplayValues()[0];
-  if (head.length < 6 || (head[5] !== 'Class ID' && head[5] !== 'Mã lớp')) return;   // already new layout
+  if (!need) return;
 
-  var classNames = {}, studentNames = {};
-  var get = function (name, w) { var s = ss.getSheetByName(name), n = s ? s.getLastRow() : 0; return n < 2 ? [] : s.getRange(2, 1, n - 1, w).getDisplayValues(); };
-  var oldLop = get(NAMES.lop, 3), oldHs = get(NAMES.hs, 6), oldDd = get(NAMES.dd, 8);
-  oldLop.forEach(function (r) { classNames[r[0]] = r[1]; });
-  oldHs.forEach(function (r) { studentNames[r[0] + '|' + r[2]] = r[3]; });
+  var raw = function (k) {
+    var out = [];
+    [NAMES[k], OLD_NAMES[k]].forEach(function (n) {
+      var s = ss.getSheetByName(n);
+      if (!s || s.getLastRow() < 2) return;
+      out = out.concat(s.getRange(2, 1, s.getLastRow() - 1, Math.max(s.getLastColumn(), 8)).getDisplayValues());
+    });
+    return out.filter(function (r) { return r.some(function (v) { return v !== ''; }); });
+  };
+  var lopRaw = raw('lop'), hsRaw = raw('hs'), ddRaw = raw('dd');
 
-  var lop = oldLop.map(function (r) { var t = Number(r[2]); return [r[1], t ? Utilities.formatDate(new Date(t), Session.getScriptTimeZone(), 'dd/MM/yyyy') : r[2]]; });
-  var hs = oldHs.map(function (r) { return [classNames[r[0]] || r[1], r[4], r[3], r[5] === 'Đã xoá' ? 'Removed' : r[5] === 'Đang học' ? 'Active' : r[5]]; });
-  var dds = oldDd.map(function (r) { return [r[0], classNames[r[5]] || r[1], studentNames[r[5] + '|' + r[6]] || r[2], ST[ST_BACK[r[3]]] || r[3], r[4], r[7]]; });
-  [['lop', lop], ['hs', hs], ['dd', dds]].forEach(function (x) {
-    var s = ss.getSheetByName(NAMES[x[0]]);
-    if (s) { s.clearContents(); s.getRange(1, 1, Math.max(s.getMaxRows(), 2), s.getMaxColumns()).setNumberFormat('@'); }
-    s = sheet(x[0]); header(s, x[0]); writeRows(x[0], x[1]);
+  // class ids -> names (from old-style rows)
+  var classById = {};
+  lopRaw.forEach(function (r) { if (ID_RE.test(r[0]) && r[1]) classById[r[0]] = r[1]; });
+  hsRaw.forEach(function (r) { if (ID_RE.test(r[0]) && r[1]) classById[r[0]] = classById[r[0]] || r[1]; });
+
+  // classes, in order of first appearance
+  var classes = [], seenClass = {};
+  var addClass = function (name, created) { if (name && !seenClass[name]) { seenClass[name] = true; classes.push([name, created || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy')]); } };
+  lopRaw.forEach(function (r) {
+    if (ID_RE.test(r[0]) && r[1]) { var t = Number(r[2]); addClass(r[1], t ? Utilities.formatDate(new Date(t), Session.getScriptTimeZone(), 'dd/MM/yyyy') : r[2]); }
+    else addClass(r[0], r[1]);
   });
+
+  // students
+  var students = [], seenSt = {};
+  var addSt = function (cls, no, name, status) {
+    if (!cls || !name || seenSt[cls + '|' + name]) return;
+    seenSt[cls + '|' + name] = true; addClass(cls);
+    students.push([cls, no, name, (status === 'Đã xoá' || status === 'Removed') ? 'Removed' : 'Active']);
+  };
+  hsRaw.forEach(function (r) {
+    if (ID_RE.test(r[0]) && ID_RE.test(r[2])) addSt(classById[r[0]] || r[1], r[4], r[3], r[5]);   // Class ID, Class, Student ID, Name, No., Status
+    else addSt(r[0], r[1], r[2], r[3]);                                                            // Class, No., Student, Status
+  });
+
+  // attendance: newest row wins for each date + class + student
+  var att = {}, order = [];
+  ddRaw.forEach(function (r) {
+    var row;
+    if (TS_RE.test(r[7]) && (ID_RE.test(r[5]) || ID_RE.test(r[6]))) row = [r[0], r[1] || classById[r[5]] || '', r[2], r[3], r[4], r[7]];   // old 8-column row
+    else row = [r[0], r[1], r[2], r[3], r[4], r[5]];
+    if (!row[0] || !row[1] || !row[2]) return;
+    row[3] = ST[ST_BACK[row[3]]] || row[3];
+    var key = row[0] + '|' + row[1] + '|' + row[2];
+    if (!att[key]) order.push(key);
+    if (!att[key] || stamp(row[5]) >= stamp(att[key][5])) att[key] = row;
+    addSt(row[1], '', row[2], 'Active');
+  });
+  // number students who had no number
+  var counts = {};
+  students.forEach(function (st) { counts[st[0]] = Math.max(counts[st[0]] || 0, Number(st[1]) || 0); });
+  students.forEach(function (st) { if (!Number(st[1])) st[1] = String(counts[st[0]] = (counts[st[0]] || 0) + 1); });
+  var dd = order.map(function (k) { return att[k]; }).sort(function (a, b) { return toISO(a[0]) < toISO(b[0]) ? -1 : toISO(a[0]) > toISO(b[0]) ? 1 : 0; });
+
+  // keep the old tabs as backups, then write fresh tabs
+  var stampName = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd-MM HH:mm');
+  Object.keys(NAMES).forEach(function (k) {
+    [NAMES[k], OLD_NAMES[k]].forEach(function (n) { var s = ss.getSheetByName(n); if (s) s.setName('Old ' + n + ' ' + stampName); });
+  });
+  writeRows('lop', classes); writeRows('hs', students); writeRows('dd', dd);
 }
+function stamp(t) { var m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/.exec(t || ''); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; }
 
 /* ---------- Read ---------- */
 function readAll() {

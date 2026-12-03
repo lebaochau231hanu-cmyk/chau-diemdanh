@@ -265,6 +265,9 @@ async function pull() {
     if (!j.ok && j.error === 'wrong_key') { await askKey(); return pull(); }
     if (!j.ok) throw new Error(j.error);
     if (sending || outbox.length) return;     // something new was saved meanwhile: keep this device's copy
+    if (!j.data.classes.length && db.classes.length) {   // safety: never wipe this device's copy because the Sheet came back empty
+      loading = false; loadNote = 'The Google Sheet has no classes yet, so this page is showing the copy saved on this device.'; return softRender();
+    }
     const classes = j.data.classes.map(c => ({id: c.name, name: c.name, students: c.students.map(st => ({id: st.name, ...st})), att: {}}));
     const byId = Object.fromEntries(classes.map(c => [c.id, c]));
     j.data.att.forEach(a => { const c = byId[a.cls]; if (c && (a.s || a.n)) ((c.att[a.date] ||= {})[a.sid] = {s: a.s, n: a.n}); });
