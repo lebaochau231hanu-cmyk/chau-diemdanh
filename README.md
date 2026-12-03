@@ -7,4 +7,4 @@ Web điểm danh học sinh. *Designed by Le Bao Chau.*
   - **Lịch sử**: bảng theo tháng, tổng số buổi, xuất Excel (CSV), in
   - **Lớp & học sinh**: thêm lớp, dán danh sách tên, sắp xếp, sao lưu / khôi phục (file .json)
 
-Dữ liệu lưu trong trình duyệt (localStorage) của máy đang dùng. Nhớ tải file sao lưu định kỳ.
+Mở trên claude.ai: dữ liệu lưu trên bảng chung, ai mở link cũng thấy và cập nhật trực tiếp. Mở file index.html trực tiếp: dữ liệu lưu trong trình duyệt của máy đó.
