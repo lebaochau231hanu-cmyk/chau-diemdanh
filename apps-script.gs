@@ -1,18 +1,20 @@
-// Dán toàn bộ đoạn này vào Google Apps Script của Google Sheet lưu điểm danh
-// (mở Google Sheet → Tiện ích mở rộng → Apps Script). Xem hướng dẫn trong README.md.
+// Ms. Chau English Lab · Attendance
+// Paste all of this into the Apps Script of the Google Sheet that stores attendance
+// (Google Sheet → Extensions → Apps Script). See README.md.
 //
-// Muốn chỉ người biết mật khẩu mới sửa được điểm danh: điền mật khẩu vào giữa hai dấu ''.
-// Để trống thì ai có link web cũng điểm danh được.
+// To require a password for taking attendance, type it between the quotes below.
+// Leave it empty and anyone with the website link can take attendance.
 var PASSWORD = '';
 
 var COLS = {
-  lop: ['Mã lớp', 'Tên lớp', 'Ngày tạo'],
-  hs:  ['Mã lớp', 'Lớp', 'Mã HS', 'Họ và tên', 'STT', 'Trạng thái'],
-  dd:  ['Ngày', 'Lớp', 'Họ và tên', 'Điểm danh', 'Ghi chú', 'Mã lớp', 'Mã HS', 'Cập nhật lúc']
+  lop: ['Class ID', 'Class', 'Created'],
+  hs:  ['Class ID', 'Class', 'Student ID', 'Student', 'No.', 'Status'],
+  dd:  ['Date', 'Class', 'Student', 'Attendance', 'Note', 'Class ID', 'Student ID', 'Updated']
 };
-var NAMES = {lop: 'Lớp', hs: 'Học sinh', dd: 'Điểm danh'};
-var ST = {c: 'Có mặt', m: 'Đi muộn', p: 'Vắng có phép', k: 'Vắng không phép'};
-var ST_BACK = {'Có mặt': 'c', 'Đi muộn': 'm', 'Vắng có phép': 'p', 'Vắng không phép': 'k'};
+var NAMES = {lop: 'Classes', hs: 'Students', dd: 'Attendance'};
+var ST = {c: 'Present', m: 'Late', p: 'Excused absence', k: 'Unexcused absence'};
+var ST_BACK = {'Present': 'c', 'Late': 'm', 'Excused absence': 'p', 'Unexcused absence': 'k',
+  'Có mặt': 'c', 'Đi muộn': 'm', 'Vắng có phép': 'p', 'Vắng không phép': 'k'};
 
 function doGet(e) { return out(handle(e.parameter || {})); }
 function doPost(e) { return out(handle(JSON.parse(e.postData.contents))); }
@@ -36,14 +38,14 @@ function handle(b) {
   }
 }
 
-/* ---------- Bảng tính ---------- */
+/* ---------- Sheets ---------- */
 function sheet(k) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var s = ss.getSheetByName(NAMES[k]);
   if (!s) {
     s = ss.insertSheet(NAMES[k]);
     s.getRange(1, 1, 1000, COLS[k].length).setNumberFormat('@');
-    s.getRange(1, 1, 1, COLS[k].length).setValues([COLS[k]]).setFontWeight('bold').setBackground('#fde68a');
+    s.getRange(1, 1, 1, COLS[k].length).setValues([COLS[k]]).setFontWeight('bold').setBackground('#ece6ff');
     s.setFrozenRows(1);
   }
   return s;
@@ -62,12 +64,12 @@ function now() { return Utilities.formatDate(new Date(), Session.getScriptTimeZo
 function toVN(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function toISO(vn) { var p = vn.split('/'); return p[2] + '-' + p[1] + '-' + p[0]; }
 
-/* ---------- Đọc ---------- */
+/* ---------- Read ---------- */
 function readAll() {
   var classes = rows('lop').map(function (r) { return {id: r[0], name: r[1], created: Number(r[2]) || 0, students: []}; });
   var byId = {};
   classes.forEach(function (c) { byId[c.id] = c; });
-  rows('hs').map(function (r) { return {cls: r[0], id: r[2], name: r[3], order: Number(r[4]) || 0, archived: r[5] === 'Đã xoá'}; })
+  rows('hs').map(function (r) { return {cls: r[0], id: r[2], name: r[3], order: Number(r[4]) || 0, archived: r[5] === 'Removed' || r[5] === 'Đã xoá'}; })
     .sort(function (a, b) { return a.order - b.order; })
     .forEach(function (s) { if (byId[s.cls]) byId[s.cls].students.push(s.archived ? {id: s.id, name: s.name, archived: true} : {id: s.id, name: s.name}); });
   var att = rows('dd').filter(function (r) { return r[0] && r[5] && r[6]; })
@@ -75,7 +77,7 @@ function readAll() {
   return {classes: classes, att: att};
 }
 
-/* ---------- Ghi ---------- */
+/* ---------- Write ---------- */
 function saveMarks(cls, iso, patch) {
   var s = sheet('dd'), data = rows('dd'), date = toVN(iso);
   var lop = rows('lop').filter(function (r) { return r[0] === cls; })[0];
@@ -103,10 +105,10 @@ function putClass(c) {
   writeRows('lop', lop);
 
   var hs = rows('hs').filter(function (r) { return r[0] !== c.id; });
-  c.students.forEach(function (st, i) { hs.push([c.id, c.name, st.id, st.name, String(i + 1), st.archived ? 'Đã xoá' : 'Đang học']); });
+  c.students.forEach(function (st, i) { hs.push([c.id, c.name, st.id, st.name, String(i + 1), st.archived ? 'Removed' : 'Active']); });
   writeRows('hs', hs);
 
-  // cập nhật tên lớp / tên học sinh trong bảng điểm danh nếu vừa đổi tên
+  // keep class and student names in the Attendance sheet up to date after a rename
   var names = {};
   c.students.forEach(function (st) { names[st.id] = st.name; });
   var dd = rows('dd'), changed = false;

@@ -1,84 +1,96 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Châu's Điểm Danh</title>
+<meta name="color-scheme" content="light only">
+<title>Ms. Chau English Lab · Attendance</title>
 <style>
-  :root{--ink:#16181d;--muted:#5b6270;--line:#e7e8ec;--purple:#3b2a9e;--card:#fff;
-    --y-bg:#fde68a;--y-ink:#5a3e05;--b-bg:#d6e8fd;--b-ink:#12457d;--g-bg:#cdf0dc;--g-ink:#11593a;--p-bg:#fcdbe5;--p-ink:#8a1d4a;
-    --ok:#2e9d5b;--bad:#e0636c;--bg:#fbfbfd;--hdr:rgba(255,255,255,.92);--th:#f6f6f9;--btn:#fff;
-    --glow1:#fff7d6;--glow2:#fde4ec;--glow3:#e3f6ec;--hl:#f6d365;--hl-ink:#3a2c00;--shadow:rgba(20,20,40,.07);--late:#a37a00;--exc:#2563a6}
-  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#eceef3;--muted:#a3a9b6;--line:#2e313a;--purple:#9d8cff;--card:#1b1d23;
-    --y-bg:#4a3a0c;--y-ink:#fde68a;--b-bg:#163452;--b-ink:#cfe3fb;--g-bg:#123f2a;--g-ink:#c4f0d6;--p-bg:#4a1a2c;--p-ink:#fbd0de;
-    --ok:#5fd08e;--bad:#f08a92;--bg:#121318;--hdr:rgba(18,19,24,.92);--th:#22252d;--btn:#1b1d23;
-    --glow1:#2a2410;--glow2:#2c1620;--glow3:#10261b;--hl:#f6d365;--hl-ink:#3a2c00;--shadow:rgba(0,0,0,.35);--late:#f2c94c;--exc:#8cc0f5;color-scheme:dark}}
-  :root[data-theme="dark"]{--ink:#eceef3;--muted:#a3a9b6;--line:#2e313a;--purple:#9d8cff;--card:#1b1d23;
-    --y-bg:#4a3a0c;--y-ink:#fde68a;--b-bg:#163452;--b-ink:#cfe3fb;--g-bg:#123f2a;--g-ink:#c4f0d6;--p-bg:#4a1a2c;--p-ink:#fbd0de;
-    --ok:#5fd08e;--bad:#f08a92;--bg:#121318;--hdr:rgba(18,19,24,.92);--th:#22252d;--btn:#1b1d23;
-    --glow1:#2a2410;--glow2:#2c1620;--glow3:#10261b;--hl:#f6d365;--hl-ink:#3a2c00;--shadow:rgba(0,0,0,.35);--late:#f2c94c;--exc:#8cc0f5;color-scheme:dark}
+  :root{color-scheme:light;--ink:#1d1b2e;--muted:#6a6880;--line:#ece7f3;--purple:#6c5ce7;--purple-ink:#fff;--card:#fff;
+    --y-bg:#fff1b8;--y-ink:#6b4e00;--y-line:#f3cf5b;
+    --b-bg:#dcecff;--b-ink:#1c4f86;--b-line:#8fbcf2;
+    --g-bg:#d6f5e3;--g-ink:#17603e;--g-line:#7fd1a3;
+    --p-bg:#ffdfe9;--p-ink:#932253;--p-line:#f39ab9;
+    --l-bg:#ece6ff;--l-ink:#4b3aa8;
+    --bg:#fdfbff;--hdr:rgba(255,255,255,.9);--th:#f7f3fd;--shadow:rgba(108,92,231,.10)}
   *{box-sizing:border-box}
   html,body{margin:0;color:var(--ink);font-family:"Inter","Segoe UI",-apple-system,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5}
   body{min-height:100vh;background:
-    radial-gradient(900px 500px at 0% 0%,var(--glow1) 0,transparent 60%),
-    radial-gradient(800px 500px at 100% 0%,var(--glow2) 0,transparent 60%),
-    radial-gradient(900px 600px at 50% 100%,var(--glow3) 0,transparent 60%),var(--bg)}
+    radial-gradient(900px 500px at 0% 0%,#fff5cc 0,transparent 60%),
+    radial-gradient(800px 500px at 100% 0%,#ffe0ec 0,transparent 60%),
+    radial-gradient(900px 600px at 50% 100%,#dcf6e8 0,transparent 60%),
+    radial-gradient(700px 500px at 100% 70%,#e6e0ff 0,transparent 60%),var(--bg)}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
+  button:disabled{cursor:default;opacity:.55}
+  :focus-visible{outline:3px solid var(--purple);outline-offset:2px}
   .stripe{display:flex;height:6px}.stripe i{flex:1}
-  header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding-block:12px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));background:var(--hdr);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.5px}
+  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding-block:12px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));background:var(--hdr);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+  .brand small{font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;background:var(--l-bg);color:var(--l-ink);padding:3px 10px;border-radius:999px}
   .dots{display:flex}.dots i{width:14px;height:14px;border-radius:50%;margin-right:-4px}
   .spacer{flex:1}
   .tabs{display:flex;gap:6px;flex-wrap:wrap}
-  .tab{border:2px solid var(--line);border-radius:999px;padding:6px 16px;background:var(--btn);font-weight:600}
-  .tab.on{border-color:var(--purple);color:var(--bg);background:var(--purple)}
+  .tab{border:2px solid var(--line);border-radius:999px;padding:6px 16px;background:#fff;font-weight:600}
+  .tab.on{border-color:var(--purple);color:var(--purple-ink);background:var(--purple)}
   main{max-width:1100px;margin:0 auto;padding-block:28px 80px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}
-  h1{font-size:clamp(28px,4.5vw,48px);line-height:1.1;letter-spacing:-1.5px;font-weight:900;margin:0 0 6px}
-  h1 mark{background:var(--hl);color:var(--hl-ink);padding:0 12px;border-radius:12px}
+  h1{font-size:clamp(28px,4.5vw,46px);line-height:1.1;letter-spacing:-1.5px;font-weight:900;margin:0 0 6px;text-wrap:balance}
+  h1 mark{background:#ffe38a;color:#4a3800;padding:0 12px;border-radius:12px}
   .lead{color:var(--muted);margin:0 0 22px}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-  select,input[type=date],input[type=month],input[type=text],textarea{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--btn);min-width:0}
+  select,input[type=date],input[type=month],input[type=text],input[type=password],textarea{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;min-width:0}
   textarea{width:100%;min-height:150px;resize:vertical}
-  .btn{border:2px solid var(--line);border-radius:999px;padding:8px 18px;background:var(--btn);font-weight:600}
-  .btn.primary{border-color:var(--purple);background:var(--purple);color:var(--bg)}
+  .btn{border:2px solid var(--line);border-radius:999px;padding:8px 18px;background:#fff;font-weight:600}
+  .btn.primary{border-color:var(--purple);background:var(--purple);color:var(--purple-ink)}
   .btn.ghost{border-color:transparent;background:none;color:var(--muted);padding:6px 10px}
-  .btn.danger{color:var(--bad)}
+  .btn.danger{color:#c43c5b}
+  .btn.primary.danger{background:#e2557a;border-color:#e2557a;color:#fff}
+  a.btn{text-decoration:none;display:inline-block}
+  .btn.save{font-weight:800;padding:10px 26px;box-shadow:0 4px 0 #4b3aa8}
+  .btn.save:disabled{box-shadow:none;background:var(--g-bg);border-color:var(--g-line);color:var(--g-ink);opacity:1}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
   .stat{border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 var(--shadow)}
-  .stat b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+  .stat b{display:block;font-size:30px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
   .stat span{font-size:14px;font-weight:600;opacity:.85}
   .s-c{background:var(--g-bg);color:var(--g-ink)}.s-m{background:var(--y-bg);color:var(--y-ink)}
   .s-p{background:var(--b-bg);color:var(--b-ink)}.s-k{background:var(--p-bg);color:var(--p-ink)}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 0;box-shadow:0 6px 0 var(--shadow)}
   .row{display:grid;grid-template-columns:38px minmax(120px,1fr) auto minmax(90px,200px);gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:none}
-  .row .no{color:var(--muted);font-weight:600;text-align:right}
+  .row .no{color:var(--muted);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
   .row .nm{font-weight:600}
   .seg{display:flex;gap:6px;flex-wrap:wrap}
-  .seg button{border:2px solid var(--line);background:var(--btn);border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700;min-width:44px}
-  .seg button.c.on{background:var(--g-bg);border-color:var(--ok);color:var(--g-ink)}
-  .seg button.m.on{background:var(--y-bg);border-color:var(--late);color:var(--y-ink)}
-  .seg button.p.on{background:var(--b-bg);border-color:var(--exc);color:var(--b-ink)}
-  .seg button.k.on{background:var(--p-bg);border-color:var(--bad);color:var(--p-ink)}
+  .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700}
+  .seg button.c.on{background:var(--g-bg);border-color:var(--g-line);color:var(--g-ink)}
+  .seg button.m.on{background:var(--y-bg);border-color:var(--y-line);color:var(--y-ink)}
+  .seg button.p.on{background:var(--b-bg);border-color:var(--b-line);color:var(--b-ink)}
+  .seg button.k.on{background:var(--p-bg);border-color:var(--p-line);color:var(--p-ink)}
   .row input.note{width:100%;padding:6px 10px;font-size:14px}
+  .savebar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-end;margin-top:16px}
   .empty{padding:40px 20px;text-align:center;color:var(--muted)}
-  .saved{font-size:14px;color:var(--ok);font-weight:600;min-height:21px}
-  .tbl-wrap{overflow-x:auto;background:var(--btn);border:1px solid var(--line);border-radius:18px}
-  table{border-collapse:collapse;font-size:14px;width:100%}
+  .sync{font-size:14px;font-weight:600;min-height:21px;color:var(--muted)}.sync.ok{color:var(--g-ink)}.sync.err{color:#c43c5b}.sync.dirty{color:var(--y-ink)}
+  .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:18px}
+  table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
   th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
   th{background:var(--th);font-weight:700;position:sticky;top:0}
-  td.n,th.n{text-align:left;position:sticky;left:0;background:var(--btn);font-weight:600}
+  th a{color:inherit;text-decoration:none}
+  td.n,th.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
   th.n{background:var(--th)}
-  td.c{color:var(--ok);font-weight:700}td.m{color:var(--late);font-weight:700}td.p{color:var(--exc);font-weight:700}td.k{color:var(--bad);font-weight:700}
+  td.c{color:var(--g-ink);background:#f0fbf5;font-weight:700}td.m{color:var(--y-ink);background:#fffaeb;font-weight:700}
+  td.p{color:var(--b-ink);background:#f1f7ff;font-weight:700}td.k{color:var(--p-ink);background:#fff3f7;font-weight:700}
   .legend{font-size:14px;color:var(--muted);margin:10px 2px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  .box{background:var(--btn);border:1px solid var(--line);border-radius:22px;padding:20px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
   .box h3{margin:0 0 10px;color:var(--purple);font-size:20px}
   .list li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
   .list{list-style:none;padding:0;margin:0;max-height:420px;overflow:auto}
   .list li span{flex:1}
   .muted{color:var(--muted);font-size:14px}
+  .note-bar{border-radius:14px;padding:10px 14px;margin-bottom:16px;font-weight:600;background:var(--y-bg);color:var(--y-ink)}
+  .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(40,30,80,.25);padding:16px}
+  .modal .box{max-width:420px;width:100%;box-shadow:0 20px 60px rgba(40,30,80,.2)}
+  .modal p{margin:0 0 12px}
+  .modal input{width:100%}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
   @media (max-width:760px){
     header,main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -86,93 +98,85 @@
     .row{grid-template-columns:28px 1fr;padding:10px 12px}
     .row .seg,.row .note{grid-column:1/-1}
     .grid2{grid-template-columns:1fr}
+    .savebar{position:sticky;bottom:0;background:var(--hdr);backdrop-filter:blur(8px);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:8px}
   }
-  th a{color:inherit;text-decoration:none}
-  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hdr)}
-  :focus-visible{outline:3px solid var(--purple);outline-offset:2px}
-  .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.4);padding:16px}
-  .modal .box{max-width:420px;width:100%}
-  .modal p{margin:0 0 12px}
-  .modal input{width:100%}
-  .sync{font-size:14px;font-weight:600;min-height:21px;color:var(--muted)}.sync.ok{color:var(--ok)}.sync.err{color:var(--bad)}
-  a.btn{text-decoration:none;display:inline-block}
-  .note-bar{border-radius:14px;padding:10px 14px;margin-bottom:16px;font-weight:600;background:var(--b-bg);color:var(--b-ink)}
-  .note-bar.warn{background:var(--p-bg);color:var(--p-ink)}
-  .ro .seg button,.ro .note{pointer-events:none}
-  @media print{header,.bar,.stripe,footer,.noprint{display:none!important}body{background:var(--btn)}}
 </style>
 </head>
 <body>
-<div class="stripe"><i style="background:#f6d365"></i><i style="background:#9cc8f5"></i><i style="background:#8fd9ae"></i><i style="background:#f5a8c0"></i></div>
+<div class="stripe"><i style="background:#ffe38a"></i><i style="background:#a9cff7"></i><i style="background:#9fe0bb"></i><i style="background:#f8b4cb"></i><i style="background:#c9bdfc"></i></div>
 <header>
-  <div class="brand"><div class="dots"><i style="background:#f6d365"></i><i style="background:#9cc8f5"></i><i style="background:#8fd9ae"></i></div>Điểm Danh</div>
+  <div class="brand"><div class="dots"><i style="background:#ffe38a"></i><i style="background:#a9cff7"></i><i style="background:#9fe0bb"></i></div>Ms. Chau English Lab <small>Attendance</small></div>
   <div class="spacer"></div>
   <nav class="tabs">
-    <button class="tab" data-v="today">Điểm danh</button>
-    <button class="tab" data-v="history">Lịch sử</button>
-    <button class="tab" data-v="classes">Lớp &amp; học sinh</button>
+    <button class="tab" data-v="today">Take attendance</button>
+    <button class="tab" data-v="history">History</button>
+    <button class="tab" data-v="classes">Classes &amp; students</button>
   </nav>
 </header>
 <main id="app"></main>
-<footer><span id="modeNote">Dữ liệu lưu trên trình duyệt của máy này. Nhớ tải file sao lưu định kỳ ở mục Lớp &amp; học sinh.</span> · <i>Designed by Le Bao Chau</i></footer>
+<footer><span id="modeNote">Data is saved in this browser only.</span> · <i>Designed by Le Bao Chau</i></footer>
 
 <script>
+/* ---------- SETTINGS ----------
+   Paste the Google Apps Script Web App URL between the quotes (see README.md).
+   Leave it empty to keep data in this browser only. */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycby1MV5HGkNMpeeG_v_cnjUDwxRiFS78b9l8A1M5zuCo0nSytVYlU-nQsHb06Nw_TbHb/exec';
+
 const KEY = 'chau-diemdanh-v1';
-const ST = {c:'Có mặt', m:'Đi muộn', p:'Vắng có phép', k:'Vắng không phép'};
-const SHORT = {c:'C', m:'M', p:'P', k:'K'};
+const ST = {c: 'Present', m: 'Late', p: 'Excused absence', k: 'Unexcused absence'};
+const BTN = {c: 'Present', m: 'Late', p: 'Excused', k: 'Unexcused'};
+const SHORT = {c: 'P', m: 'L', p: 'E', k: 'U'};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const fmtDate = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
-const WD = ['CN','T2','T3','T4','T5','T6','T7'];
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const WDL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const clone = o => JSON.parse(JSON.stringify(o));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-/* Hộp hỏi trong trang (thay cho confirm/prompt/alert của trình duyệt) */
-function ask(msg, {input = null, ok = 'Đồng ý', danger = false, cancel = true} = {}) {
+/* In-page dialog (replaces the browser's confirm/prompt/alert) */
+function ask(msg, {input = null, ok = 'OK', danger = false, cancel = true, type = 'text'} = {}) {
   return new Promise(res => {
     const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${input !== null ? `<input type="text" id="askIn" value="${esc(input)}">` : ''}
-      <div class="bar" style="margin:14px 0 0;justify-content:flex-end">${cancel ? '<button class="btn ghost" data-a="0">Huỷ</button>' : ''}<button class="btn primary${danger ? ' danger' : ''}" data-a="1">${esc(ok)}</button></div></div>`;
+    m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${input !== null ? `<input type="${type}" id="askIn" value="${esc(input)}">` : ''}
+      <div class="bar" style="margin:14px 0 0;justify-content:flex-end">${cancel ? '<button class="btn ghost" data-a="0">Cancel</button>' : ''}<button class="btn primary${danger ? ' danger' : ''}" data-a="1">${esc(ok)}</button></div></div>`;
     const done = v => { m.remove(); res(v); };
     m.onclick = e => { if (e.target === m) done(input !== null ? null : false); const a = e.target.dataset?.a; if (a) done(a === '1' ? (input !== null ? m.querySelector('#askIn').value : true) : (input !== null ? null : false)); };
     m.onkeydown = e => { if (e.key === 'Escape') done(input !== null ? null : false); if (e.key === 'Enter' && input !== null) done(m.querySelector('#askIn').value); };
     document.body.appendChild(m); (m.querySelector('#askIn') || m.querySelector('[data-a="1"]')).focus();
   });
 }
-const tell = msg => ask(msg, {ok: 'OK', cancel: false});
+const tell = msg => ask(msg, {cancel: false});
 
-/* ---------- CÀI ĐẶT ----------
-   Dán link Web App của Google Apps Script vào giữa hai dấu '' (xem README.md).
-   Để trống thì web chỉ lưu trong trình duyệt của máy đang dùng. */
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycby1MV5HGkNMpeeG_v_cnjUDwxRiFS78b9l8A1M5zuCo0nSytVYlU-nQsHb06Nw_TbHb/exec';
-
-/* ---------- DỮ LIỆU ----------
-   Mô hình trong bộ nhớ: {classes:[{id,name,created,students:[{id,name,archived}],att:{date:{sid:{s,n}}}}]}
-   Luôn có bản sao trong trình duyệt để mở nhanh và dùng được khi mất mạng.
-   Khi có SHEET_URL: mọi thay đổi được gửi lên Google Sheet; mở máy khác sẽ tải về từ Google Sheet. */
+/* ---------- DATA ----------
+   Model: {classes:[{id,name,created,students:[{id,name,archived}],att:{date:{sid:{s,n}}}}]}
+   A copy is always kept in this browser so the page opens fast and works offline.
+   Attendance changes are kept as "unsaved" until the teacher presses Save, then go to the Google Sheet.
+   Class and student changes are saved to the Google Sheet straight away. */
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-function loadLocal() {
-  try { const d = JSON.parse(lsGet(KEY)); if (d && d.classes) return d; } catch (e) {}
-  return {classes: [], current: null};
-}
-let db = loadLocal();
+function lsJSON(k, def) { try { return JSON.parse(lsGet(k)) ?? def; } catch (e) { return def; } }
+let db = lsJSON(KEY, null); if (!db || !db.classes) db = {classes: []};
 const mode = SHEET_URL ? 'sheet' : 'local';
-const canWrite = true;
 let loading = mode === 'sheet' && !db.classes.length;
 let loadNote = '';
 let sheetLink = lsGet(KEY + ':sheetUrl') || '';
 let current = lsGet(KEY + ':current') || db.current || null;
+let drafts = lsJSON(KEY + ':drafts', {});   // {"classId|date": {sid: {s, n}}}
 
 function saveLocal() {
   db.current = current;
-  if (!lsSet(KEY, JSON.stringify(db)) && mode === 'local' && !saveLocal.warned) { saveLocal.warned = true; tell('Trình duyệt này không cho lưu dữ liệu (có thể đang ở chế độ ẩn danh). Điểm danh sẽ mất khi tải lại trang.'); }
+  if (!lsSet(KEY, JSON.stringify(db)) && mode === 'local' && !saveLocal.warned) { saveLocal.warned = true; tell('This browser does not allow saving (maybe a private window). Attendance will be lost when the page reloads.'); }
 }
+const saveDrafts = () => lsSet(KEY + ':drafts', JSON.stringify(drafts));
 function setCurrent(id) { current = id; lsSet(KEY + ':current', id || ''); saveLocal(); }
+const draftCount = () => Object.values(drafts).reduce((n, d) => n + Object.keys(d).length, 0);
 
-/* --- Gửi lên Google Sheet: hàng đợi lưu cả trong trình duyệt, mất mạng thì gửi lại sau --- */
-let outbox = (() => { try { return JSON.parse(lsGet(KEY + ':outbox')) || []; } catch (e) { return []; } })();
+/* --- Sending to the Google Sheet: a queue kept in the browser, retried when offline --- */
+let outbox = lsJSON(KEY + ':outbox', []);
 let sending = false, syncState = outbox.length ? 'wait' : 'ok';
 const saveOutbox = () => lsSet(KEY + ':outbox', JSON.stringify(outbox));
 const getKey = () => lsGet(KEY + ':key') || '';
@@ -186,18 +190,13 @@ async function api(body) {
 }
 let askingKey = null;
 function askKey() {
-  return askingKey ||= ask('Nhập mật khẩu điểm danh (hỏi người quản lý web):', {input: '', ok: 'Lưu'})
+  return askingKey ||= ask('Enter the attendance password (ask the site owner):', {input: '', ok: 'Continue', type: 'password'})
     .then(k => { if (k != null) lsSet(KEY + ':key', k.trim()); askingKey = null; });
 }
 function send(op) {
   if (mode !== 'sheet') return;
-  // gộp các lần bấm điểm danh liên tiếp của cùng một ngày thành một lần gửi
-  const last = outbox[outbox.length - 1];
-  if (op.op === 'marks' && last && last.op === 'marks' && last.cls === op.cls && last.date === op.date && !sending) {
-    for (const [sid, v] of Object.entries(op.patch)) last.patch[sid] = {...last.patch[sid], ...v};
-  } else outbox.push(op);
-  saveOutbox(); syncState = 'wait'; showSync();
-  clearTimeout(send.t); send.t = setTimeout(flush, op.op === 'marks' ? 700 : 0);
+  outbox.push(op); saveOutbox(); syncState = 'wait'; showSync();
+  clearTimeout(send.t); send.t = setTimeout(flush, 0);
 }
 async function flush() {
   if (sending || !outbox.length) return;
@@ -211,12 +210,31 @@ async function flush() {
   sending = false; showSync();
 }
 function showSync() {
-  const el = $('#sync'); if (!el) return;
-  el.className = 'sync ' + syncState;
-  el.textContent = mode !== 'sheet' ? '' : syncState === 'ok' ? '✓ Đã lưu vào Google Sheet' : syncState === 'wait' ? 'Đang lưu…' : '⚠ Chưa lưu được (mất mạng?), sẽ tự thử lại';
+  const n = draftCount();
+  document.querySelectorAll('.sync').forEach(el => {
+    let cls = 'sync', t = '';
+    if (n) { cls += ' dirty'; t = `${plural(n, 'unsaved change')} – press Save`; }
+    else if (mode === 'sheet') {
+      cls += ' ' + syncState;
+      t = syncState === 'ok' ? '✓ Saved to Google Sheet' : syncState === 'wait' ? 'Saving to Google Sheet…' : '⚠ Not saved yet (offline?). Retrying automatically';
+    } else if (showSync.savedLocal) { cls += ' ok'; t = '✓ Saved'; }
+    el.className = cls; el.textContent = t;
+  });
+  document.querySelectorAll('.btn.save').forEach(b => {
+    b.disabled = !n;
+    b.textContent = n ? `Save (${n})` : (mode === 'sheet' && syncState !== 'ok' ? 'Saving…' : 'Saved ✓');
+  });
 }
 
-/* --- Tải dữ liệu từ Google Sheet --- */
+/* --- Loading from the Google Sheet --- */
+function applyDrafts() {
+  for (const [k, patch] of Object.entries(drafts)) {
+    const [cid, d] = k.split('|'); const c = db.classes.find(x => x.id === cid); if (!c) continue;
+    const day = (c.att[d] ||= {});
+    for (const [sid, v] of Object.entries(patch)) { day[sid] = {...day[sid], ...v}; if (!day[sid].s && !day[sid].n) delete day[sid]; }
+    if (!Object.keys(day).length) delete c.att[d];
+  }
+}
 async function pull() {
   if (mode !== 'sheet' || sending || outbox.length) return;
   try {
@@ -224,42 +242,56 @@ async function pull() {
     const j = await r.json();
     if (!j.ok && j.error === 'wrong_key') { await askKey(); return pull(); }
     if (!j.ok) throw new Error(j.error);
-    if (sending || outbox.length) return;     // có thay đổi mới trong lúc tải: giữ bản trên máy
+    if (sending || outbox.length) return;     // something new was saved meanwhile: keep this device's copy
     const classes = j.data.classes.map(c => ({...c, att: {}}));
     const byId = Object.fromEntries(classes.map(c => [c.id, c]));
-    j.data.att.forEach(a => { const c = byId[a.cls]; if (c) ((c.att[a.date] ||= {})[a.sid] = {s: a.s, n: a.n}); });
+    j.data.att.forEach(a => { const c = byId[a.cls]; if (c && (a.s || a.n)) ((c.att[a.date] ||= {})[a.sid] = {s: a.s, n: a.n}); });
     classes.sort((a, b) => (a.created || 0) - (b.created || 0));
     db = {classes, current};
+    applyDrafts();
     if (!classes.find(c => c.id === current)) current = classes[0]?.id || null;
     if (j.sheetUrl) { sheetLink = j.sheetUrl; lsSet(KEY + ':sheetUrl', sheetLink); }
     saveLocal(); loading = false; loadNote = '';
     softRender();
   } catch (e) {
     loading = false;
-    loadNote = db.classes.length ? 'Chưa tải được dữ liệu mới nhất từ Google Sheet, đang hiện bản lưu trên máy này.' : 'Chưa kết nối được Google Sheet. Kiểm tra mạng rồi tải lại trang.';
+    loadNote = db.classes.length ? 'Could not load the latest data from the Google Sheet. Showing the copy saved on this device.' : 'Could not connect to the Google Sheet. Check the internet connection and reload the page.';
     softRender();
   }
 }
 
 const ops = {
-  marks(c, d, patch) {                 // patch: {sid: {s?, n?}}
+  /* attendance: changes stay on this device until Save */
+  marks(c, d, patch) {
     const day = (c.att[d] ||= {});
+    const dk = c.id + '|' + d; const draft = (drafts[dk] ||= {});
     for (const [sid, v] of Object.entries(patch)) {
       day[sid] = {...day[sid], ...v};
       if (!day[sid].s && !day[sid].n) delete day[sid];
+      draft[sid] = {...draft[sid], ...v};
     }
     if (!Object.keys(day).length) delete c.att[d];
-    saveLocal(); send({op: 'marks', cls: c.id, date: d, patch});
+    saveLocal(); saveDrafts(); showSync();
   },
-  clearDay(c, d) { delete c.att[d]; saveLocal(); send({op: 'clearDay', cls: c.id, date: d}); },
+  saveAll() {
+    for (const [k, patch] of Object.entries(drafts)) {
+      const [cls, date] = k.split('|');
+      send({op: 'marks', cls, date, patch});
+    }
+    drafts = {}; saveDrafts();
+    showSync.savedLocal = true; showSync();
+  },
+  /* classes & students: saved straight away */
   putClass(c) { saveLocal(); send({op: 'putClass', c: {id: c.id, name: c.name, created: c.created, students: c.students}}); },
   delClass(c) {
     db.classes = db.classes.filter(k => k !== c);
+    for (const k of Object.keys(drafts)) if (k.startsWith(c.id + '|')) delete drafts[k];
+    saveDrafts();
     if (current === c.id) current = db.classes[0]?.id || null;
     saveLocal(); send({op: 'delClass', id: c.id});
   },
   replaceAll(data) {
-    if (mode === 'local') { db = data; current = data.current || data.classes[0]?.id || null; return saveLocal(); }
+    if (mode === 'local') { db = {classes: data.classes}; current = data.current || data.classes[0]?.id || null; return saveLocal(); }
     for (const c of data.classes) {
       c.created ||= Date.now(); c.att ||= {};
       const old = db.classes.find(k => k.id === c.id);
@@ -271,7 +303,7 @@ const ops = {
   }
 };
 
-/* Không vẽ lại khi đang gõ chữ, để khỏi mất chữ đang nhập */
+/* Don't redraw while someone is typing, so text isn't lost */
 let renderPending = false;
 function softRender() {
   const a = document.activeElement;
@@ -279,6 +311,7 @@ function softRender() {
   render();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (renderPending) { renderPending = false; softRender(); } }, 0));
+addEventListener('beforeunload', e => { if (draftCount()) { e.preventDefault(); e.returnValue = ''; } });
 
 let view = 'today';
 let date = today();
@@ -290,26 +323,24 @@ const isMarked = v => v && v.s;
 
 function classPicker() {
   if (!db.classes.length) return '';
-  return `<select id="pickClass" aria-label="Chọn lớp">${db.classes.map(c => `<option value="${c.id}" ${c === cls() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+  return `<select id="pickClass" aria-label="Choose class">${db.classes.map(c => `<option value="${c.id}" ${c === cls() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 }
 function bindClassPicker() {
   const p = $('#pickClass');
   if (p) p.onchange = () => { setCurrent(p.value); render(); };
 }
-function banner() {
-  return loadNote ? `<div class="note-bar warn">${esc(loadNote)}</div>` : '';
-}
+const banner = () => loadNote ? `<div class="note-bar">${esc(loadNote)}</div>` : '';
 
 function render() {
-  if (loading) { $('#app').innerHTML = '<div class="panel"><div class="empty">Đang tải dữ liệu từ Google Sheet…</div></div>'; return; }
+  if (loading) { $('#app').innerHTML = '<div class="panel"><div class="empty">Loading attendance from the Google Sheet…</div></div>'; return; }
   if (!db.classes.length && view !== 'classes') view = 'classes';
-  document.body.classList.toggle('ro', !canWrite);
   ({today: renderToday, history: renderHistory, classes: renderClasses})[view]();
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === view));
+  document.querySelectorAll('.btn.save').forEach(b => b.onclick = () => { ops.saveAll(); render(); });
   showSync();
 }
 
-/* ---------- ĐIỂM DANH ---------- */
+/* ---------- TAKE ATTENDANCE ---------- */
 function renderToday() {
   const c = cls(); const list = active(c);
   const day = c.att[date] || {};
@@ -317,52 +348,56 @@ function renderToday() {
   const marked = list.filter(s => isMarked(day[s.id])).length;
   const d = new Date(date + 'T00:00');
   $('#app').innerHTML = banner() + `
-    <h1>Điểm danh <mark>${esc(c.name)}</mark></h1>
-    <p class="lead">${['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][d.getDay()]}, ${fmtDate(date)} · Đã điểm danh ${marked}/${list.length} học sinh</p>
+    <h1>Attendance <mark>${esc(c.name)}</mark></h1>
+    <p class="lead">${WDL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${marked} of ${plural(list.length, 'student')} marked</p>
     <div class="bar">
       ${classPicker()}
-      <input type="date" id="pickDate" value="${date}" aria-label="Chọn ngày">
-      ${canWrite ? `<button class="btn" id="allC">Tất cả có mặt</button>
-      <button class="btn ghost" id="clearDay">Xoá ngày này</button>` : ''}
+      <input type="date" id="pickDate" value="${date}" aria-label="Choose date">
+      <button class="btn" id="allC">Mark all present</button>
+      <button class="btn ghost" id="clearDay">Clear this day</button>
       <div class="spacer"></div>
-      <span class="sync" id="sync"></span>
+      <button class="btn primary save">Save</button>
     </div>
     <div class="stats">
-      <div class="stat s-c"><b>${count('c')}</b><span>Có mặt</span></div>
-      <div class="stat s-m"><b>${count('m')}</b><span>Đi muộn</span></div>
-      <div class="stat s-p"><b>${count('p')}</b><span>Vắng có phép</span></div>
-      <div class="stat s-k"><b>${count('k')}</b><span>Vắng không phép</span></div>
+      <div class="stat s-c"><b>${count('c')}</b><span>Present</span></div>
+      <div class="stat s-m"><b>${count('m')}</b><span>Late</span></div>
+      <div class="stat s-p"><b>${count('p')}</b><span>Excused absence</span></div>
+      <div class="stat s-k"><b>${count('k')}</b><span>Unexcused absence</span></div>
     </div>
     <div class="panel">
       ${list.length ? list.map((s, i) => `
         <div class="row" data-id="${s.id}">
           <div class="no">${i + 1}</div>
           <div class="nm">${esc(s.name)}</div>
-          <div class="seg">${Object.keys(ST).map(k => `<button class="${k} ${day[s.id]?.s === k ? 'on' : ''}" data-k="${k}" title="${ST[k]}" ${canWrite ? '' : 'disabled'}>${k === 'c' ? 'Có' : k === 'm' ? 'Muộn' : k === 'p' ? 'P' : 'K'}</button>`).join('')}</div>
-          <input class="note" type="text" placeholder="${canWrite ? 'Ghi chú' : ''}" value="${esc(day[s.id]?.n || '')}" ${canWrite ? '' : 'readonly'}>
-        </div>`).join('') : `<div class="empty">Lớp chưa có học sinh. Vào <b>Lớp &amp; học sinh</b> để thêm.</div>`}
+          <div class="seg">${Object.keys(ST).map(k => `<button class="${k} ${day[s.id]?.s === k ? 'on' : ''}" data-k="${k}" title="${ST[k]}">${BTN[k]}</button>`).join('')}</div>
+          <input class="note" type="text" placeholder="Note" value="${esc(day[s.id]?.n || '')}">
+        </div>`).join('') : `<div class="empty">No students in this class yet. Add them in <b>Classes &amp; students</b>.</div>`}
     </div>
-    <p class="legend">Có = có mặt · Muộn = đi muộn · P = vắng có phép · K = vắng không phép.${canWrite ? ' Bấm lại lần nữa để bỏ chọn.' : ''}</p>`;
+    ${list.length ? `<div class="savebar"><span class="sync"></span><button class="btn primary save">Save</button></div>` : ''}
+    <p class="legend">Tap a button again to unmark it. Press <b>Save</b> when you're done${mode === 'sheet' ? ' and the attendance goes into the Google Sheet' : ''}.</p>`;
   bindClassPicker();
   $('#pickDate').onchange = e => { if (e.target.value) { date = e.target.value; render(); } };
-  if (!canWrite) return;
   $('#allC').onclick = () => {
     const patch = {}; list.forEach(s => { if (!isMarked(day[s.id])) patch[s.id] = {s: 'c'}; });
-    if (Object.keys(patch).length) { ops.marks(c, date, patch); render(); flash(); }
+    if (Object.keys(patch).length) { ops.marks(c, date, patch); render(); }
   };
-  $('#clearDay').onclick = async () => { if (await ask('Xoá toàn bộ điểm danh của ngày ' + fmtDate(date) + '?', {ok: 'Xoá', danger: true})) { ops.clearDay(c, date); render(); flash(); } };
+  $('#clearDay').onclick = async () => {
+    const ids = Object.keys(c.att[date] || {}); if (!ids.length) return;
+    if (await ask(`Clear all attendance for ${fmtDate(date)}? Press Save afterwards to apply it.`, {ok: 'Clear', danger: true})) {
+      ops.marks(c, date, Object.fromEntries(ids.map(id => [id, {s: null, n: ''}]))); render();
+    }
+  };
   document.querySelectorAll('.row').forEach(r => {
     const id = r.dataset.id;
     r.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
       const cur = (c.att[date] || {})[id] || {};
-      ops.marks(c, date, {[id]: {s: cur.s === b.dataset.k ? null : b.dataset.k}}); render(); flash();
+      ops.marks(c, date, {[id]: {s: cur.s === b.dataset.k ? null : b.dataset.k}}); render();
     });
-    r.querySelector('.note').onchange = e => { ops.marks(c, date, {[id]: {n: e.target.value.trim()}}); flash(); };
+    r.querySelector('.note').oninput = e => { ops.marks(c, date, {[id]: {n: e.target.value.trim()}}); };
   });
 }
-function flash() { if (mode === 'sheet') return showSync(); const el = $('#sync'); if (el) { el.className = 'sync ok'; el.textContent = '✓ Đã lưu'; clearTimeout(flash.t); flash.t = setTimeout(() => el.textContent = '', 1500); } }
 
-/* ---------- LỊCH SỬ ---------- */
+/* ---------- HISTORY ---------- */
 function monthDays(c) {
   return Object.keys(c.att).filter(d => d.startsWith(month) && Object.values(c.att[d]).some(isMarked)).sort();
 }
@@ -371,36 +406,37 @@ function renderHistory() {
   const studs = c.students.filter(s => !s.archived || days.some(d => c.att[d][s.id]));
   const [y, m] = month.split('-');
   $('#app').innerHTML = banner() + `
-    <h1>Lịch sử <mark>${esc(c.name)}</mark></h1>
-    <p class="lead">Tháng ${m}/${y} · ${days.length} buổi đã điểm danh</p>
+    <h1>History <mark>${esc(c.name)}</mark></h1>
+    <p class="lead">${MONTHS[+m - 1]} ${y} · ${plural(days.length, 'lesson')} recorded</p>
     <div class="bar">
       ${classPicker()}
-      <input type="month" id="pickMonth" value="${month}" aria-label="Chọn tháng">
+      <input type="month" id="pickMonth" value="${month}" aria-label="Choose month">
       <div class="spacer"></div>
-      <button class="btn" id="exMonth">Xuất Excel tháng này</button>
-      <button class="btn" id="exAll">Xuất Excel tất cả</button>
+      ${sheetLink ? `<a class="btn primary" href="${esc(sheetLink)}" target="_blank" rel="noopener">Open Google Sheet</a>` : ''}
+      <button class="btn" id="exMonth">Export this month (Excel)</button>
+      <button class="btn" id="exAll">Export all (Excel)</button>
     </div>
     ${days.length ? `<div class="tbl-wrap"><table>
-      <thead><tr><th class="n">Học sinh</th>${days.map(d => `<th><a href="#" data-d="${d}" title="Mở ngày này">${WD[new Date(d + 'T00:00').getDay()]}<br>${d.slice(8)}/${d.slice(5, 7)}</a></th>`).join('')}
-        <th>C</th><th>M</th><th>P</th><th>K</th><th>Đi học</th></tr></thead>
+      <thead><tr><th class="n">Student</th>${days.map(d => `<th><a href="#" data-d="${d}" title="Open this day">${WD[new Date(d + 'T00:00').getDay()]}<br>${d.slice(8)}/${d.slice(5, 7)}</a></th>`).join('')}
+        <th>P</th><th>L</th><th>E</th><th>U</th><th>Attended</th></tr></thead>
       <tbody>${studs.map(s => {
         const t = {c: 0, m: 0, p: 0, k: 0};
         const cells = days.map(d => { const v = c.att[d][s.id]; if (v?.s) t[v.s]++; return `<td class="${v?.s || ''}" title="${v ? esc((ST[v.s] || '') + (v.n ? ' – ' + v.n : '')) : ''}">${v?.s ? SHORT[v.s] : '·'}${v?.n ? '*' : ''}</td>`; }).join('');
         const tot = t.c + t.m + t.p + t.k;
         return `<tr><td class="n">${esc(s.name)}</td>${cells}<td>${t.c}</td><td>${t.m}</td><td>${t.p}</td><td>${t.k}</td><td>${tot ? Math.round((t.c + t.m) / tot * 100) + '%' : '–'}</td></tr>`;
       }).join('')}</tbody></table></div>
-      <p class="legend">C = có mặt · M = đi muộn · P = vắng có phép · K = vắng không phép · * = có ghi chú (di chuột vào ô để xem). Bấm vào ngày để mở.</p>`
-    : `<div class="panel"><div class="empty">Chưa có buổi điểm danh nào trong tháng này.</div></div>`}`;
+      <p class="legend">P = present · L = late · E = excused absence · U = unexcused absence · * = has a note (hover to read). Click a date to open that day.</p>`
+    : `<div class="panel"><div class="empty">No attendance recorded in this month yet.</div></div>`}`;
   bindClassPicker();
   $('#pickMonth').onchange = e => { if (e.target.value) { month = e.target.value; render(); } };
   document.querySelectorAll('th a[data-d]').forEach(a => a.onclick = e => { e.preventDefault(); date = a.dataset.d; view = 'today'; render(); });
-  $('#exMonth').onclick = () => exportCSV(c, days, `diem-danh_${slug(c.name)}_${month}.csv`);
-  $('#exAll').onclick = () => exportCSV(c, Object.keys(c.att).filter(d => Object.values(c.att[d]).some(isMarked)).sort(), `diem-danh_${slug(c.name)}_tat-ca.csv`);
+  $('#exMonth').onclick = () => exportCSV(c, days, `attendance_${slug(c.name)}_${month}.csv`);
+  $('#exAll').onclick = () => exportCSV(c, Object.keys(c.att).filter(d => Object.values(c.att[d]).some(isMarked)).sort(), `attendance_${slug(c.name)}_all.csv`);
 }
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').toLowerCase();
 function exportCSV(c, days, file) {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = [['STT', 'Họ và tên', ...days.map(fmtDate), 'Có mặt', 'Đi muộn', 'Vắng có phép', 'Vắng không phép', 'Ghi chú']];
+  const rows = [['No.', 'Student', ...days.map(fmtDate), 'Present', 'Late', 'Excused', 'Unexcused', 'Notes']];
   c.students.forEach((s, i) => {
     const t = {c: 0, m: 0, p: 0, k: 0}; const notes = [];
     const cells = days.map(d => { const v = c.att[d]?.[s.id]; if (v?.s) t[v.s]++; if (v?.n) notes.push(fmtDate(d) + ': ' + v.n); return v?.s ? SHORT[v.s] : ''; });
@@ -408,62 +444,55 @@ function exportCSV(c, days, file) {
   });
   download('﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), file, 'text/csv;charset=utf-8');
 }
-let dlCap;
-async function download(text, file, type) {
-  try {
-    if (dlCap === undefined) dlCap = window.claude?.use ? await window.claude.use('downloads') : null;
-    if (dlCap) { await dlCap.save({filename: file, data: new Blob([text], {type})}); return; }
-  } catch (e) { if (dlCap) { if (e?.code !== 'dismissed' && e?.code !== 'declined') tell('Chưa tải được file. Bạn thử bấm lại nhé.'); return; } }
+function download(text, file, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], {type}));
   a.download = file; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/* ---------- LỚP & HỌC SINH ---------- */
+/* ---------- CLASSES & STUDENTS ---------- */
 function renderClasses() {
   const c = cls();
-  const w = canWrite;
   $('#app').innerHTML = banner() + `
-    <h1>Lớp &amp; <mark>học sinh</mark></h1>
-    <p class="lead">${w ? 'Tạo lớp, dán danh sách học sinh (mỗi dòng một tên), sao lưu dữ liệu.' : 'Danh sách lớp và học sinh.'}</p>
+    <h1>Classes &amp; <mark>students</mark></h1>
+    <p class="lead">Add classes, paste a list of students (one name per line), and back up your data.</p>
     <div class="grid2">
       <div class="box">
-        <h3>Các lớp</h3>
-        <ul class="list">${db.classes.map(x => `<li><span>${x === c ? '<b>' + esc(x.name) + '</b>' : esc(x.name)} <span class="muted">· ${active(x).length} HS</span></span>
-          <button class="btn ghost" data-sel="${x.id}">Chọn</button>${w ? `<button class="btn ghost" data-ren="${x.id}">Đổi tên</button><button class="btn ghost danger" data-del="${x.id}">Xoá</button>` : ''}</li>`).join('') || `<li class="muted">${w ? 'Chưa có lớp nào. Thêm lớp đầu tiên ở ô bên dưới.' : 'Chưa có lớp nào.'}</li>`}</ul>
-        ${w ? `<div class="bar" style="margin-top:12px"><input type="text" id="newClass" placeholder="Tên lớp, vd: 6A1" style="flex:1"><button class="btn primary" id="addClass">Thêm lớp</button></div>` : ''}
-        <h3 style="margin-top:18px">Sao lưu</h3>
-        <p class="muted">${mode === 'sheet' ? 'Dữ liệu được lưu vào Google Sheet, mở máy nào cũng thấy. Có thể tải file sao lưu về cho chắc.' : 'Dữ liệu chỉ nằm trên trình duyệt này. Tải file sao lưu về để không mất, hoặc để chuyển sang máy khác.'}</p>
-        <div class="bar">${sheetLink ? `<a class="btn primary" href="${esc(sheetLink)}" target="_blank" rel="noopener">Mở Google Sheet</a>` : ''}<button class="btn" id="backup">Tải file sao lưu</button>${w ? '<label class="btn">Khôi phục từ file<input type="file" id="restore" accept=".json" hidden></label>' : ''}</div>
+        <h3>Classes</h3>
+        <ul class="list">${db.classes.map(x => `<li><span>${x === c ? '<b>' + esc(x.name) + '</b>' : esc(x.name)} <span class="muted">· ${plural(active(x).length, 'student')}</span></span>
+          <button class="btn ghost" data-sel="${x.id}">Open</button><button class="btn ghost" data-ren="${x.id}">Rename</button><button class="btn ghost danger" data-del="${x.id}">Delete</button></li>`).join('') || '<li class="muted">No classes yet. Add your first class below.</li>'}</ul>
+        <div class="bar" style="margin-top:12px"><input type="text" id="newClass" placeholder="Class name, e.g. Starters A" style="flex:1"><button class="btn primary" id="addClass">Add class</button></div>
+        <h3 style="margin-top:18px">Google Sheet &amp; backup</h3>
+        <p class="muted">${mode === 'sheet' ? 'Attendance is saved to the Google Sheet, so you can open it on any device. You can also download a backup file.' : 'Data is saved in this browser only. Download a backup file so you don\'t lose it, or to move it to another device.'}</p>
+        <div class="bar">${sheetLink ? `<a class="btn primary" href="${esc(sheetLink)}" target="_blank" rel="noopener">Open Google Sheet</a>` : ''}<button class="btn" id="backup">Download backup</button><label class="btn">Restore from file<input type="file" id="restore" accept=".json" hidden></label></div>
       </div>
       ${c ? `<div class="box">
-        <h3>Học sinh lớp ${esc(c.name)}</h3>
+        <h3>Students in ${esc(c.name)}</h3>
         <ul class="list">${active(c).map((s, i) => `<li><span>${i + 1}. ${esc(s.name)}</span>
-          ${w ? `<button class="btn ghost" data-up="${s.id}" title="Lên">↑</button><button class="btn ghost" data-sren="${s.id}">Sửa</button><button class="btn ghost danger" data-sdel="${s.id}">Xoá</button>` : ''}</li>`).join('') || '<li class="muted">Chưa có học sinh.</li>'}</ul>
-        ${w ? `<p class="muted" style="margin:14px 0 6px">Thêm học sinh: dán danh sách, mỗi dòng một tên (copy thẳng từ cột Excel được).</p>
-        <textarea id="newStuds" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;..."></textarea>
-        <div class="bar" style="margin-top:10px"><button class="btn primary" id="addStuds">Thêm vào lớp</button><button class="btn ghost" id="sortStuds">Sắp xếp theo tên (A→Z)</button></div>` : ''}
+          <button class="btn ghost" data-up="${s.id}" title="Move up" aria-label="Move up">↑</button><button class="btn ghost" data-sren="${s.id}">Edit</button><button class="btn ghost danger" data-sdel="${s.id}">Remove</button></li>`).join('') || '<li class="muted">No students yet.</li>'}</ul>
+        <p class="muted" style="margin:14px 0 6px">Add students: paste a list, one name per line (you can copy a column straight from Excel).</p>
+        <textarea id="newStuds" placeholder="Nguyen Van An&#10;Tran Thi Binh&#10;..."></textarea>
+        <div class="bar" style="margin-top:10px"><button class="btn primary" id="addStuds">Add to class</button><button class="btn ghost" id="sortStuds">Sort by first name (A→Z)</button></div>
       </div>` : ''}
     </div>`;
   document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { setCurrent(b.dataset.sel); view = 'today'; render(); });
-  $('#backup').onclick = () => download(JSON.stringify({classes: db.classes, current}, null, 1), `diem-danh_sao-luu_${today()}.json`, 'application/json');
-  if (!w) return;
+  $('#backup').onclick = () => download(JSON.stringify({classes: db.classes, current}, null, 1), `attendance_backup_${today()}.json`, 'application/json');
   $('#addClass').onclick = () => {
     const n = $('#newClass').value.trim(); if (!n) return;
     const x = {id: uid(), name: n, created: Date.now(), students: [], att: {}};
     db.classes.push(x); ops.putClass(x); setCurrent(x.id); render();
   };
   $('#newClass').onkeydown = e => { if (e.key === 'Enter') $('#addClass').click(); };
-  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = await ask('Tên lớp mới:', {input: x.name, ok: 'Lưu'}); if (n?.trim()) { x.name = n.trim(); ops.putClass(x); render(); } });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.del); if (await ask(`Xoá lớp ${x.name} và toàn bộ điểm danh của lớp này?`, {ok: 'Xoá lớp', danger: true})) { ops.delClass(x); render(); } });
+  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = await ask('New class name:', {input: x.name, ok: 'Save'}); if (n?.trim()) { x.name = n.trim(); ops.putClass(x); render(); } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const x = db.classes.find(k => k.id === b.dataset.del); if (await ask(`Delete ${x.name} and all of its attendance?`, {ok: 'Delete class', danger: true})) { ops.delClass(x); render(); } });
   $('#restore').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
     f.text().then(async t => {
       const d = JSON.parse(t); if (!Array.isArray(d.classes)) throw 0;
-      const msg = mode === 'sheet' ? 'Thêm các lớp trong file này vào Google Sheet? Lớp trùng sẽ được ghi đè bằng dữ liệu trong file.' : 'Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?';
-      if (await ask(msg, {ok: 'Khôi phục', danger: true})) { await ops.replaceAll(d); render(); }
-    }).catch(() => tell('File không hợp lệ. Hãy chọn đúng file sao lưu .json tải từ web này.'));
+      const msg = mode === 'sheet' ? 'Add the classes in this file to the Google Sheet? Classes that already exist will be replaced by the file\'s version.' : 'Replace all current data with the data in this file?';
+      if (await ask(msg, {ok: 'Restore', danger: true})) { ops.replaceAll(d); render(); }
+    }).catch(() => tell('This file can\'t be read. Choose a .json backup downloaded from this site.'));
   };
   if (!c) return;
   const find = id => c.students.find(s => s.id === id);
@@ -477,10 +506,10 @@ function renderClasses() {
     c.students.sort((a, b) => key(a.name).localeCompare(key(b.name), 'vi')); ops.putClass(c); render();
   };
   document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = c.students.indexOf(find(b.dataset.up)); let j = i - 1; while (j >= 0 && c.students[j].archived) j--; if (j >= 0) { [c.students[i], c.students[j]] = [c.students[j], c.students[i]]; ops.putClass(c); render(); } });
-  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = async () => { const s = find(b.dataset.sren); const n = await ask('Sửa tên:', {input: s.name, ok: 'Lưu'}); if (n?.trim()) { s.name = n.trim(); ops.putClass(c); render(); } });
+  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = async () => { const s = find(b.dataset.sren); const n = await ask('Edit name:', {input: s.name, ok: 'Save'}); if (n?.trim()) { s.name = n.trim(); ops.putClass(c); render(); } });
   document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => {
     const s = find(b.dataset.sdel);
-    if (!await ask(`Xoá ${s.name} khỏi lớp? Điểm danh cũ vẫn giữ trong lịch sử.`, {ok: 'Xoá', danger: true})) return;
+    if (!await ask(`Remove ${s.name} from the class? Past attendance stays in the history.`, {ok: 'Remove', danger: true})) return;
     const used = Object.values(c.att).some(d => d[s.id]);
     if (used) s.archived = true; else c.students = c.students.filter(x => x !== s);
     ops.putClass(c); render();
@@ -489,9 +518,10 @@ function renderClasses() {
 
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { view = t.dataset.v; render(); });
 if (!current && db.classes[0]) current = db.classes[0].id;
+applyDrafts();
 render();
 if (mode === 'sheet') {
-  $('#modeNote').textContent = 'Dữ liệu lưu vào Google Sheet: mở trên máy nào cũng thấy kết quả điểm danh cũ.';
+  $('#modeNote').textContent = 'Attendance is saved to the Google Sheet, so it is there on every device.';
   flush(); pull();
   setInterval(() => { if (document.visibilityState === 'visible') { flush(); pull(); } }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); pull(); } });
