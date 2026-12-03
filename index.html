@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Châu's Điểm Danh</title>
+<style>
+  :root{--ink:#16181d;--muted:#5b6270;--line:#e7e8ec;--purple:#3b2a9e;--card:#fff;
+    --y-bg:#fde68a;--y-ink:#5a3e05;--b-bg:#d6e8fd;--b-ink:#12457d;--g-bg:#cdf0dc;--g-ink:#11593a;--p-bg:#fcdbe5;--p-ink:#8a1d4a;
+    --ok:#2e9d5b;--bad:#e0636c}
+  *{box-sizing:border-box}
+  html,body{margin:0;color:var(--ink);font-family:"Inter","Segoe UI",-apple-system,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5}
+  body{min-height:100vh;background:
+    radial-gradient(900px 500px at 0% 0%,#fff7d6 0,transparent 60%),
+    radial-gradient(800px 500px at 100% 0%,#fde4ec 0,transparent 60%),
+    radial-gradient(900px 600px at 50% 100%,#e3f6ec 0,transparent 60%),#fbfbfd}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .stripe{display:flex;height:6px}.stripe i{flex:1}
+  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:12px 32px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.5px}
+  .dots{display:flex}.dots i{width:14px;height:14px;border-radius:50%;margin-right:-4px}
+  .spacer{flex:1}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{border:2px solid var(--line);border-radius:999px;padding:6px 16px;background:#fff;font-weight:600}
+  .tab.on{border-color:var(--purple);color:#fff;background:var(--purple)}
+  main{max-width:1100px;margin:0 auto;padding:28px 32px 80px}
+  h1{font-size:clamp(28px,4.5vw,48px);line-height:1.1;letter-spacing:-1.5px;font-weight:900;margin:0 0 6px}
+  h1 mark{background:#f6d365;color:#3a2c00;padding:0 12px;border-radius:12px}
+  .lead{color:var(--muted);margin:0 0 22px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+  select,input[type=date],input[type=month],input[type=text],textarea{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;min-width:0}
+  textarea{width:100%;min-height:150px;resize:vertical}
+  .btn{border:2px solid var(--line);border-radius:999px;padding:8px 18px;background:#fff;font-weight:600}
+  .btn.primary{border-color:var(--purple);background:var(--purple);color:#fff}
+  .btn.ghost{border-color:transparent;background:none;color:var(--muted);padding:6px 10px}
+  .btn.danger{color:var(--bad)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stat{border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 rgba(20,20,40,.06)}
+  .stat b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+  .stat span{font-size:14px;font-weight:600;opacity:.85}
+  .s-c{background:var(--g-bg);color:var(--g-ink)}.s-m{background:var(--y-bg);color:var(--y-ink)}
+  .s-p{background:var(--b-bg);color:var(--b-ink)}.s-k{background:var(--p-bg);color:var(--p-ink)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 0;box-shadow:0 6px 0 rgba(20,20,40,.05)}
+  .row{display:grid;grid-template-columns:38px minmax(120px,1fr) auto minmax(90px,200px);gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .no{color:var(--muted);font-weight:600;text-align:right}
+  .row .nm{font-weight:600}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700;min-width:44px}
+  .seg button.c.on{background:var(--g-bg);border-color:var(--ok);color:var(--g-ink)}
+  .seg button.m.on{background:var(--y-bg);border-color:#d4a514;color:var(--y-ink)}
+  .seg button.p.on{background:var(--b-bg);border-color:#3b82c4;color:var(--b-ink)}
+  .seg button.k.on{background:var(--p-bg);border-color:var(--bad);color:var(--p-ink)}
+  .row input.note{width:100%;padding:6px 10px;font-size:14px}
+  .empty{padding:40px 20px;text-align:center;color:var(--muted)}
+  .saved{font-size:14px;color:var(--ok);font-weight:600;min-height:21px}
+  .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:18px}
+  table{border-collapse:collapse;font-size:14px;width:100%}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+  th{background:#f6f6f9;font-weight:700;position:sticky;top:0}
+  td.n,th.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
+  th.n{background:#f6f6f9}
+  td.c{color:var(--ok);font-weight:700}td.m{color:#a37a00;font-weight:700}td.p{color:#2563a6;font-weight:700}td.k{color:var(--bad);font-weight:700}
+  .legend{font-size:14px;color:var(--muted);margin:10px 2px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
+  .box h3{margin:0 0 10px;color:var(--purple);font-size:20px}
+  .list li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .list{list-style:none;padding:0;margin:0;max-height:420px;overflow:auto}
+  .list li span{flex:1}
+  .muted{color:var(--muted);font-size:14px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+  @media (max-width:760px){
+    header{padding:10px 16px}main{padding:20px 16px 60px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .row{grid-template-columns:28px 1fr;padding:10px 12px}
+    .row .seg,.row .note{grid-column:1/-1}
+    .grid2{grid-template-columns:1fr}
+  }
+  @media print{header,.bar,.stripe,footer,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="stripe"><i style="background:#f6d365"></i><i style="background:#9cc8f5"></i><i style="background:#8fd9ae"></i><i style="background:#f5a8c0"></i></div>
+<header>
+  <div class="brand"><div class="dots"><i style="background:#f6d365"></i><i style="background:#9cc8f5"></i><i style="background:#8fd9ae"></i></div>Điểm Danh</div>
+  <div class="spacer"></div>
+  <nav class="tabs">
+    <button class="tab" data-v="today">Điểm danh</button>
+    <button class="tab" data-v="history">Lịch sử</button>
+    <button class="tab" data-v="classes">Lớp &amp; học sinh</button>
+  </nav>
+</header>
+<main id="app"></main>
+<footer>Dữ liệu lưu trên trình duyệt của máy này. Nhớ bấm “Sao lưu” định kỳ ở mục Lớp &amp; học sinh. · <i>Designed by Le Bao Chau</i></footer>
+
+<script>
+const KEY = 'chau-diemdanh-v1';
+const ST = {c:'Có mặt', m:'Đi muộn', p:'Vắng có phép', k:'Vắng không phép'};
+const SHORT = {c:'C', m:'M', p:'P', k:'K'};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const fmtDate = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+const WD = ['CN','T2','T3','T4','T5','T6','T7'];
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.classes) return d; } catch (e) {}
+  return {classes: [], current: null};
+}
+let db = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Không lưu được dữ liệu trên trình duyệt này.'); } }
+
+let view = 'today';
+let date = today();
+let month = today().slice(0, 7);
+
+const cls = () => db.classes.find(c => c.id === db.current) || db.classes[0];
+const active = c => c.students.filter(s => !s.archived);
+
+function classPicker() {
+  if (!db.classes.length) return '';
+  return `<select id="pickClass" aria-label="Chọn lớp">${db.classes.map(c => `<option value="${c.id}" ${c === cls() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+}
+function bindClassPicker() {
+  const p = $('#pickClass');
+  if (p) p.onchange = () => { db.current = p.value; save(); render(); };
+}
+
+function render() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === view));
+  if (!db.classes.length && view !== 'classes') view = 'classes';
+  ({today: renderToday, history: renderHistory, classes: renderClasses})[view]();
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === view));
+}
+
+/* ---------- ĐIỂM DANH ---------- */
+function renderToday() {
+  const c = cls(); const list = active(c);
+  const day = (c.att[date] ||= {});
+  const count = k => list.filter(s => day[s.id]?.s === k).length;
+  const marked = list.filter(s => day[s.id]?.s).length;
+  const d = new Date(date + 'T00:00');
+  $('#app').innerHTML = `
+    <h1>Điểm danh <mark>${esc(c.name)}</mark></h1>
+    <p class="lead">${['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][d.getDay()]}, ${fmtDate(date)} · Đã điểm danh ${marked}/${list.length} học sinh</p>
+    <div class="bar">
+      ${classPicker()}
+      <input type="date" id="pickDate" value="${date}" aria-label="Chọn ngày">
+      <button class="btn" id="allC">Tất cả có mặt</button>
+      <button class="btn ghost" id="clearDay">Xoá ngày này</button>
+      <div class="spacer"></div>
+      <span class="saved" id="saved"></span>
+    </div>
+    <div class="stats">
+      <div class="stat s-c"><b>${count('c')}</b><span>Có mặt</span></div>
+      <div class="stat s-m"><b>${count('m')}</b><span>Đi muộn</span></div>
+      <div class="stat s-p"><b>${count('p')}</b><span>Vắng có phép</span></div>
+      <div class="stat s-k"><b>${count('k')}</b><span>Vắng không phép</span></div>
+    </div>
+    <div class="panel">
+      ${list.length ? list.map((s, i) => `
+        <div class="row" data-id="${s.id}">
+          <div class="no">${i + 1}</div>
+          <div class="nm">${esc(s.name)}</div>
+          <div class="seg">${Object.keys(ST).map(k => `<button class="${k} ${day[s.id]?.s === k ? 'on' : ''}" data-k="${k}" title="${ST[k]}">${k === 'c' ? 'Có' : k === 'm' ? 'Muộn' : k === 'p' ? 'P' : 'K'}</button>`).join('')}</div>
+          <input class="note" type="text" placeholder="Ghi chú" value="${esc(day[s.id]?.n || '')}">
+        </div>`).join('') : `<div class="empty">Lớp chưa có học sinh. Vào <b>Lớp &amp; học sinh</b> để thêm.</div>`}
+    </div>
+    <p class="legend">Có = có mặt · Muộn = đi muộn · P = vắng có phép · K = vắng không phép. Bấm lại lần nữa để bỏ chọn.</p>`;
+  bindClassPicker();
+  $('#pickDate').onchange = e => { if (e.target.value) { date = e.target.value; render(); } };
+  $('#allC').onclick = () => { list.forEach(s => { if (!day[s.id]?.s) day[s.id] = {...day[s.id], s: 'c'}; }); commit(); };
+  $('#clearDay').onclick = () => { if (confirm('Xoá toàn bộ điểm danh của ngày ' + fmtDate(date) + '?')) { delete c.att[date]; commit(); } };
+  document.querySelectorAll('.row').forEach(r => {
+    const id = r.dataset.id;
+    r.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+      const cur = day[id] || {};
+      if (cur.s === b.dataset.k) delete cur.s; else cur.s = b.dataset.k;
+      day[id] = cur; commit();
+    });
+    r.querySelector('.note').onchange = e => { day[id] = {...day[id], n: e.target.value.trim()}; save(); flash(); };
+  });
+}
+function commit() { const c = cls(); if (c.att[date] && !Object.keys(c.att[date]).length) delete c.att[date]; save(); render(); flash(); }
+function flash() { const el = $('#saved'); if (el) { el.textContent = '✓ Đã lưu'; clearTimeout(flash.t); flash.t = setTimeout(() => el.textContent = '', 1500); } }
+
+/* ---------- LỊCH SỬ ---------- */
+function monthDays(c) {
+  return Object.keys(c.att).filter(d => d.startsWith(month) && Object.values(c.att[d]).some(v => v.s)).sort();
+}
+function renderHistory() {
+  const c = cls(); const days = monthDays(c);
+  const studs = c.students.filter(s => !s.archived || days.some(d => c.att[d][s.id]));
+  const [y, m] = month.split('-');
+  $('#app').innerHTML = `
+    <h1>Lịch sử <mark>${esc(c.name)}</mark></h1>
+    <p class="lead">Tháng ${m}/${y} · ${days.length} buổi đã điểm danh</p>
+    <div class="bar">
+      ${classPicker()}
+      <input type="month" id="pickMonth" value="${month}" aria-label="Chọn tháng">
+      <div class="spacer"></div>
+      <button class="btn" id="exMonth">Xuất Excel tháng này</button>
+      <button class="btn" id="exAll">Xuất Excel tất cả</button>
+      <button class="btn ghost" onclick="print()">In</button>
+    </div>
+    ${days.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th class="n">Học sinh</th>${days.map(d => `<th><a href="#" data-d="${d}" title="Mở ngày này">${WD[new Date(d + 'T00:00').getDay()]}<br>${d.slice(8)}/${d.slice(5, 7)}</a></th>`).join('')}
+        <th>C</th><th>M</th><th>P</th><th>K</th><th>Đi học</th></tr></thead>
+      <tbody>${studs.map(s => {
+        const t = {c: 0, m: 0, p: 0, k: 0};
+        const cells = days.map(d => { const v = c.att[d][s.id]; if (v?.s) t[v.s]++; return `<td class="${v?.s || ''}" title="${v ? esc((ST[v.s] || '') + (v.n ? ' – ' + v.n : '')) : ''}">${v?.s ? SHORT[v.s] : '·'}${v?.n ? '*' : ''}</td>`; }).join('');
+        const tot = t.c + t.m + t.p + t.k;
+        return `<tr><td class="n">${esc(s.name)}</td>${cells}<td>${t.c}</td><td>${t.m}</td><td>${t.p}</td><td>${t.k}</td><td>${tot ? Math.round((t.c + t.m) / tot * 100) + '%' : '–'}</td></tr>`;
+      }).join('')}</tbody></table></div>
+      <p class="legend">C = có mặt · M = đi muộn · P = vắng có phép · K = vắng không phép · * = có ghi chú (di chuột vào ô để xem). Bấm vào ngày để sửa.</p>`
+    : `<div class="panel"><div class="empty">Chưa có buổi điểm danh nào trong tháng này.</div></div>`}`;
+  bindClassPicker();
+  $('#pickMonth').onchange = e => { if (e.target.value) { month = e.target.value; render(); } };
+  document.querySelectorAll('th a[data-d]').forEach(a => a.onclick = e => { e.preventDefault(); date = a.dataset.d; view = 'today'; render(); });
+  $('#exMonth').onclick = () => exportCSV(c, days, `diem-danh_${slug(c.name)}_${month}.csv`);
+  $('#exAll').onclick = () => exportCSV(c, Object.keys(c.att).sort(), `diem-danh_${slug(c.name)}_tat-ca.csv`);
+}
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').toLowerCase();
+function exportCSV(c, days, file) {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['STT', 'Họ và tên', ...days.map(fmtDate), 'Có mặt', 'Đi muộn', 'Vắng có phép', 'Vắng không phép', 'Ghi chú']];
+  c.students.forEach((s, i) => {
+    const t = {c: 0, m: 0, p: 0, k: 0}; const notes = [];
+    const cells = days.map(d => { const v = c.att[d]?.[s.id]; if (v?.s) t[v.s]++; if (v?.n) notes.push(fmtDate(d) + ': ' + v.n); return v?.s ? SHORT[v.s] : ''; });
+    rows.push([i + 1, s.name, ...cells, t.c, t.m, t.p, t.k, notes.join('; ')]);
+  });
+  download('﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), file, 'text/csv;charset=utf-8');
+}
+function download(text, file, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = file; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- LỚP & HỌC SINH ---------- */
+function renderClasses() {
+  const c = cls();
+  $('#app').innerHTML = `
+    <h1>Lớp &amp; <mark>học sinh</mark></h1>
+    <p class="lead">Tạo lớp, dán danh sách học sinh (mỗi dòng một tên), sao lưu dữ liệu.</p>
+    <div class="grid2">
+      <div class="box">
+        <h3>Các lớp</h3>
+        <ul class="list">${db.classes.map(x => `<li><span>${x === c ? '<b>' + esc(x.name) + '</b>' : esc(x.name)} <span class="muted">· ${active(x).length} HS</span></span>
+          <button class="btn ghost" data-sel="${x.id}">Chọn</button><button class="btn ghost" data-ren="${x.id}">Đổi tên</button><button class="btn ghost danger" data-del="${x.id}">Xoá</button></li>`).join('') || '<li class="muted">Chưa có lớp nào.</li>'}</ul>
+        <div class="bar" style="margin-top:12px"><input type="text" id="newClass" placeholder="Tên lớp, vd: 6A1" style="flex:1"><button class="btn primary" id="addClass">Thêm lớp</button></div>
+        <h3 style="margin-top:18px">Sao lưu</h3>
+        <p class="muted">Dữ liệu chỉ nằm trên trình duyệt này. Tải file sao lưu về để không mất, hoặc để chuyển sang máy khác.</p>
+        <div class="bar"><button class="btn" id="backup">Tải file sao lưu</button><label class="btn">Khôi phục từ file<input type="file" id="restore" accept=".json" hidden></label></div>
+      </div>
+      ${c ? `<div class="box">
+        <h3>Học sinh lớp ${esc(c.name)}</h3>
+        <ul class="list">${active(c).map((s, i) => `<li><span>${i + 1}. ${esc(s.name)}</span>
+          <button class="btn ghost" data-up="${s.id}" title="Lên">↑</button><button class="btn ghost" data-sren="${s.id}">Sửa</button><button class="btn ghost danger" data-sdel="${s.id}">Xoá</button></li>`).join('') || '<li class="muted">Chưa có học sinh.</li>'}</ul>
+        <p class="muted" style="margin:14px 0 6px">Thêm học sinh: dán danh sách, mỗi dòng một tên (copy thẳng từ cột Excel được).</p>
+        <textarea id="newStuds" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;..."></textarea>
+        <div class="bar" style="margin-top:10px"><button class="btn primary" id="addStuds">Thêm vào lớp</button><button class="btn ghost" id="sortStuds">Sắp xếp theo tên (A→Z)</button></div>
+      </div>` : ''}
+    </div>`;
+  $('#addClass').onclick = () => {
+    const n = $('#newClass').value.trim(); if (!n) return;
+    const x = {id: uid(), name: n, students: [], att: {}}; db.classes.push(x); db.current = x.id; save(); render();
+  };
+  $('#newClass').onkeydown = e => { if (e.key === 'Enter') $('#addClass').click(); };
+  document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { db.current = b.dataset.sel; save(); view = 'today'; render(); });
+  document.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => { const x = db.classes.find(k => k.id === b.dataset.ren); const n = prompt('Tên lớp mới:', x.name); if (n?.trim()) { x.name = n.trim(); save(); render(); } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const x = db.classes.find(k => k.id === b.dataset.del); if (confirm(`Xoá lớp ${x.name} và toàn bộ điểm danh của lớp này?`)) { db.classes = db.classes.filter(k => k !== x); if (db.current === x.id) db.current = db.classes[0]?.id; save(); render(); } });
+  $('#backup').onclick = () => download(JSON.stringify(db, null, 1), `diem-danh_sao-luu_${today()}.json`, 'application/json');
+  $('#restore').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { const d = JSON.parse(t); if (!d.classes) throw 0; if (confirm('Thay toàn bộ dữ liệu hiện tại bằng file này?')) { db = d; save(); render(); } }).catch(() => alert('File không hợp lệ.'));
+  };
+  if (!c) return;
+  const find = id => c.students.find(s => s.id === id);
+  $('#addStuds').onclick = () => {
+    const names = $('#newStuds').value.split(/\r?\n/).map(s => s.replace(/^\s*\d+[\.\)\t ]+/, '').trim()).filter(Boolean);
+    names.forEach(n => c.students.push({id: uid(), name: n})); save(); render();
+  };
+  $('#sortStuds').onclick = () => {
+    const key = n => { const p = n.trim().split(/\s+/); return p[p.length - 1] + ' ' + n; };
+    c.students.sort((a, b) => key(a.name).localeCompare(key(b.name), 'vi')); save(); render();
+  };
+  document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = c.students.indexOf(find(b.dataset.up)); let j = i - 1; while (j >= 0 && c.students[j].archived) j--; if (j >= 0) { [c.students[i], c.students[j]] = [c.students[j], c.students[i]]; save(); render(); } });
+  document.querySelectorAll('[data-sren]').forEach(b => b.onclick = () => { const s = find(b.dataset.sren); const n = prompt('Sửa tên:', s.name); if (n?.trim()) { s.name = n.trim(); save(); render(); } });
+  document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => {
+    const s = find(b.dataset.sdel);
+    if (!confirm(`Xoá ${s.name} khỏi lớp? (Điểm danh cũ vẫn giữ trong lịch sử)`)) return;
+    const used = Object.values(c.att).some(d => d[s.id]);
+    if (used) s.archived = true; else c.students = c.students.filter(x => x !== s);
+    save(); render();
+  });
+}
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { view = t.dataset.v; render(); });
+if (!db.current && db.classes[0]) db.current = db.classes[0].id;
+render();
+</script>
+</body>
+</html>
