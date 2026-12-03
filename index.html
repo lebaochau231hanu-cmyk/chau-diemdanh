@@ -87,6 +87,17 @@
   td.n,th.n{left:44px!important}
   table.editing td.cell{cursor:pointer}
   table.editing td.cell:hover{outline:2px solid var(--purple);outline-offset:-2px}
+  table.sum{width:auto;min-width:100%;font-size:15px}
+  table.sum th{background:#2f5d1e;color:#fff;padding:8px 12px;font-weight:700}
+  table.sum td{padding:6px 12px;min-width:76px;border:1px solid #e3e3e3}
+  table.sum th.sd,table.sum td.sd{position:sticky;left:0;z-index:1;min-width:84px;font-weight:600}
+  table.sum th.sd{background:#2f5d1e}
+  table.sum td.sd{background:#dcefd6;color:#1e3d12}
+  table.sum td.abs{background:#ff3b30;color:#3a0000;font-weight:600}
+  table.sum td.none{background:#fafafa}
+  table.sum tr.tot td{background:#fff200;font-weight:700;color:#1d1b2e}
+  table.sum tr.tot td.sd{background:#fff200}
+  table.sum tr.tot.all td{background:#ffd84d}
   .legend{font-size:14px;color:var(--muted);margin:10px 2px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   .box{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
@@ -453,7 +464,10 @@ function monthDays(c) {
   return Object.keys(c.att).filter(d => d.startsWith(month) && Object.values(c.att[d]).some(isMarked)).sort();
 }
 const CYCLE = ['', 'c', 'p', 'k'];
+let histMode = 'month';   // 'month' | 'summary'
+let sumFrom = '', sumTo = '';
 function renderHistory() {
+  if (histMode === 'summary') return renderSummary();
   const c = cls(); const days = monthDays(c);
   const studs = c.students.filter(s => !s.archived || days.some(d => c.att[d][s.id]));
   const [y, m] = month.split('-');
@@ -465,7 +479,8 @@ function renderHistory() {
       ${classPicker()}
       <input type="month" id="pickMonth" value="${month}" aria-label="Choose month">
       <div class="spacer"></div>
-      ${days.length ? (ed ? '<button class="btn primary save">Save</button>' : '<button class="btn primary" id="histEdit">Edit</button>') : ''}
+      <button class="btn primary" id="toSummary">Summary</button>
+      ${days.length ? (ed ? '<button class="btn primary save">Save</button>' : '<button class="btn" id="histEdit">Edit</button>') : ''}
       ${sheetLink ? `<a class="btn" href="${esc(sheetLink)}" target="_blank" rel="noopener">Open Google Sheet</a>` : ''}
       <button class="btn" id="exMonth">Export this month (Excel)</button>
       <button class="btn" id="exAll">Export all (Excel)</button>
@@ -487,6 +502,7 @@ function renderHistory() {
   $('#pickMonth').onchange = e => { if (e.target.value) { month = e.target.value; render(); } };
   document.querySelectorAll('th a[data-d]').forEach(a => a.onclick = e => { e.preventDefault(); date = a.dataset.d; view = 'today'; render(); });
   $('#histEdit') && ($('#histEdit').onclick = () => { histEdit = true; render(); });
+  $('#toSummary').onclick = () => { histMode = 'summary'; render(); };
   if (ed) document.querySelectorAll('td.cell').forEach(td => td.onclick = () => {
     const cur = (c.att[td.dataset.d] || {})[td.dataset.s]?.s || '';
     const next = CYCLE[(CYCLE.indexOf(cur === 'm' ? 'c' : cur) + 1) % CYCLE.length];
@@ -495,6 +511,101 @@ function renderHistory() {
   $('#exMonth').onclick = () => exportCSV(c, days, `attendance_${slug(c.name)}_${month}.csv`);
   $('#exAll').onclick = () => exportCSV(c, Object.keys(c.att).filter(d => Object.values(c.att[d]).some(isMarked)).sort(), `attendance_${slug(c.name)}_all.csv`);
 }
+/* ---------- SUMMARY (for parents) ----------
+   Dates down the side, students across the top, a total row after each month. */
+function summaryData(c) {
+  const all = Object.keys(c.att).filter(d => Object.values(c.att[d]).some(isMarked)).sort();
+  const months = [...new Set(all.map(d => d.slice(0, 7)))];
+  const from = sumFrom || months[0] || '', to = sumTo || months[months.length - 1] || '';
+  const days = all.filter(d => d.slice(0, 7) >= from && d.slice(0, 7) <= to);
+  const studs = c.students.filter(s => !s.archived || days.some(d => c.att[d][s.id]));
+  const groups = [];
+  days.forEach(d => { const m = d.slice(0, 7); if (!groups.length || groups[groups.length - 1].m !== m) groups.push({m, days: []}); groups[groups.length - 1].days.push(d); });
+  return {months, from, to, days, studs, groups};
+}
+const shortDate = d => `${+d.slice(8)}/${+d.slice(5, 7)}`;
+const present = v => v?.s === 'c' || v?.s === 'm';
+function renderSummary() {
+  const c = cls(); const {months, from, to, days, studs, groups} = summaryData(c);
+  const opt = sel => months.map(m => `<option value="${m}" ${m === sel ? 'selected' : ''}>${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('');
+  $('#app').innerHTML = banner() + `
+    <h1>Summary <mark>${esc(c.name)}</mark></h1>
+    <p class="lead">${plural(days.length, 'lesson')} · x = present, red = absent. Download it as a picture to send to parents.</p>
+    <div class="bar">
+      ${classPicker()}
+      ${months.length ? `<label class="muted" for="sumFrom">From</label><select id="sumFrom">${opt(from)}</select>
+      <label class="muted" for="sumTo">to</label><select id="sumTo">${opt(to)}</select>` : ''}
+      <div class="spacer"></div>
+      <button class="btn" id="toMonth">← Back to monthly view</button>
+      ${days.length ? `<button class="btn primary" id="sumImg">Download picture</button><button class="btn" id="sumCsv">Export (Excel)</button>` : ''}
+    </div>
+    ${days.length ? `<div class="tbl-wrap sum-wrap"><table class="sum" id="sumTable">
+      <thead><tr><th class="sd">Date</th>${studs.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead>
+      <tbody>${groups.map(g => g.days.map(d => `<tr><td class="sd">${shortDate(d)}</td>${studs.map(s => { const v = c.att[d][s.id];
+          return v?.s ? (present(v) ? `<td title="${esc(v.n || '')}">x</td>` : `<td class="abs" title="${esc((ST[v.s] || '') + (v.n ? ' – ' + v.n : ''))}">absent</td>`) : '<td class="none"></td>'; }).join('')}</tr>`).join('')
+        + `<tr class="tot"><td class="sd">Total ${MONTHS[+g.m.slice(5) - 1].slice(0, 3)}</td>${studs.map(s => `<td>${g.days.filter(d => present(c.att[d][s.id])).length}/${g.days.length}</td>`).join('')}</tr>`).join('')}
+      ${groups.length > 1 ? `<tr class="tot all"><td class="sd">Total</td>${studs.map(s => `<td>${days.filter(d => present(c.att[d][s.id])).length}/${days.length}</td>`).join('')}</tr>` : ''}
+      </tbody></table></div>
+      <p class="legend">Each total shows lessons attended out of lessons held. Hover a red cell to see whether the absence was excused and any note.</p>`
+    : `<div class="panel"><div class="empty">No attendance recorded yet.</div></div>`}`;
+  bindClassPicker();
+  $('#toMonth').onclick = () => { histMode = 'month'; render(); };
+  if ($('#sumFrom')) { $('#sumFrom').onchange = e => { sumFrom = e.target.value; if (sumTo && sumTo < sumFrom) sumTo = sumFrom; render(); }; $('#sumTo').onchange = e => { sumTo = e.target.value; if (sumFrom > sumTo) sumFrom = sumTo; render(); }; }
+  if (!days.length) return;
+  $('#sumCsv').onclick = () => {
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [['Date', ...studs.map(s => s.name)]];
+    groups.forEach(g => {
+      g.days.forEach(d => rows.push([shortDate(d), ...studs.map(s => { const v = c.att[d][s.id]; return v?.s ? (present(v) ? 'x' : 'absent') : ''; })]));
+      rows.push([`Total ${MONTHS[+g.m.slice(5) - 1].slice(0, 3)}`, ...studs.map(s => `${g.days.filter(d => present(c.att[d][s.id])).length}/${g.days.length}`)]);
+    });
+    download('﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), `attendance_summary_${slug(c.name)}_${from}_${to}.csv`, 'text/csv;charset=utf-8');
+  };
+  $('#sumImg').onclick = () => {
+    const title = `${c.name} · Attendance ${groups.length > 1 ? `${MONTHS[+from.slice(5) - 1]} – ${MONTHS[+to.slice(5) - 1]} ${to.slice(0, 4)}` : `${MONTHS[+from.slice(5) - 1]} ${from.slice(0, 4)}`}`;
+    const head = ['Date', ...studs.map(s => s.name)];
+    const body = [];
+    groups.forEach(g => {
+      g.days.forEach(d => body.push({kind: 'day', cells: [shortDate(d), ...studs.map(s => { const v = c.att[d][s.id]; return v?.s ? (present(v) ? 'x' : 'absent') : ''; })]}));
+      body.push({kind: 'tot', cells: [`Total ${MONTHS[+g.m.slice(5) - 1].slice(0, 3)}`, ...studs.map(s => `${g.days.filter(d => present(c.att[d][s.id])).length}/${g.days.length}`)]});
+    });
+    if (groups.length > 1) body.push({kind: 'all', cells: ['Total', ...studs.map(s => `${days.filter(d => present(c.att[d][s.id])).length}/${days.length}`)]});
+    drawPNG(title, head, body, `attendance_${slug(c.name)}_${from}_${to}.png`);
+  };
+}
+/* Draw the summary table as a picture (no extra libraries needed) */
+function drawPNG(title, head, body, file) {
+  const S = 2, font = '"Inter","Segoe UI",Arial,sans-serif', pad = 24, rh = 34, titleH = 44;
+  const cv = document.createElement('canvas'), x = cv.getContext('2d');
+  x.font = `700 15px ${font}`;
+  const widths = head.map((h, i) => Math.max(i ? 80 : 96, x.measureText(h).width + 28, ...body.map(r => x.measureText(r.cells[i]).width + 28)));
+  const W = widths.reduce((a, b) => a + b, 0), H = rh * (body.length + 1);
+  cv.width = (W + pad * 2) * S; cv.height = (H + pad * 2 + titleH) * S;
+  x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, W + pad * 2, H + pad * 2 + titleH);
+  x.fillStyle = '#1d1b2e'; x.font = `800 20px ${font}`; x.textBaseline = 'middle'; x.fillText(title, pad, pad + 14);
+  const top = pad + titleH;
+  const row = (cells, y, style) => {
+    let cx = pad;
+    cells.forEach((t, i) => {
+      const st = style(t, i);
+      x.fillStyle = st.bg; x.fillRect(cx, y, widths[i], rh);
+      x.strokeStyle = '#d9d9d9'; x.lineWidth = 1; x.strokeRect(cx + .5, y + .5, widths[i] - 1, rh - 1);
+      x.fillStyle = st.fg; x.font = `${st.w} 15px ${font}`; x.textAlign = 'center';
+      x.fillText(t, cx + widths[i] / 2, y + rh / 2 + 1);
+      cx += widths[i];
+    });
+    x.textAlign = 'left';
+  };
+  row(head, top, () => ({bg: '#2f5d1e', fg: '#fff', w: 700}));
+  body.forEach((r, j) => row(r.cells, top + rh * (j + 1), (t, i) =>
+    r.kind === 'tot' ? {bg: '#fff200', fg: '#1d1b2e', w: 700} :
+    r.kind === 'all' ? {bg: '#ffd84d', fg: '#1d1b2e', w: 700} :
+    i === 0 ? {bg: '#dcefd6', fg: '#1e3d12', w: 600} :
+    t === 'absent' ? {bg: '#ff3b30', fg: '#3a0000', w: 600} :
+    {bg: t ? '#fff' : '#fafafa', fg: '#1d1b2e', w: 400}));
+  cv.toBlob(blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+}
+
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').toLowerCase();
 function exportCSV(c, days, file) {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;

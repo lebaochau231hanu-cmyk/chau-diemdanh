@@ -6,7 +6,7 @@ Link web (sau khi bật GitHub Pages): https://lebaochau231hanu-cmyk.github.io/c
 
 - `index.html`: toàn bộ web
   - **Take attendance**: chọn lớp, ngày; đánh dấu Present / Excused / Unexcused, ghi chú, rồi bấm **Save** để lưu vào Google Sheet. Ngày đã lưu sẽ khoá lại, bấm **Edit** để sửa
-  - **History**: bảng theo tháng có số thứ tự, tổng số buổi, bấm **Edit** để sửa ngay trong bảng, xuất Excel (CSV)
+  - **History**: bảng theo tháng có số thứ tự; nút **Summary** ra bảng tổng hợp (ngày × học sinh, dòng tổng mỗi tháng), tải về dạng ảnh để gửi phụ huynh, tổng số buổi, bấm **Edit** để sửa ngay trong bảng, xuất Excel (CSV)
   - **Classes & students**: thêm lớp, dán danh sách tên, sắp xếp, sao lưu / khôi phục (file .json), mở Google Sheet
 - `apps-script.gs`: đoạn code dán vào Google Sheet để web lưu điểm danh vào đó
 
