@@ -98,6 +98,13 @@
   table.sum tr.tot td{background:#fff200;font-weight:700;color:#1d1b2e}
   table.sum tr.tot td.sd{background:#fff200}
   table.sum tr.tot.all td{background:#ffd84d}
+  body.locked-app .tabs{display:none}
+  .login{max-width:380px;margin:40px auto;display:flex;flex-direction:column;gap:6px;text-align:left;box-shadow:0 10px 0 var(--shadow)}
+  .login h2{margin:0;text-align:center;font-size:26px;letter-spacing:-.5px}
+  .login>p.muted{text-align:center;margin:0 0 12px}
+  .login label{font-weight:600;font-size:14px;margin-top:6px}
+  .login .btn{margin-top:8px;padding:10px}
+  .login-err{color:#c43c5b;font-weight:600;font-size:14px;min-height:20px;margin:4px 0 0}
   .legend{font-size:14px;color:var(--muted);margin:10px 2px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   .box{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
@@ -132,6 +139,7 @@
     <button class="tab" data-v="history">History</button>
     <button class="tab" data-v="classes">Classes &amp; students</button>
   </nav>
+  <button class="btn ghost" id="logout" hidden>Log out</button>
 </header>
 <main id="app"></main>
 <footer><span id="modeNote">Data is saved in this browser only.</span> · <i>Designed by Le Bao Chau</i></footer>
@@ -201,19 +209,54 @@ const draftCount = () => Object.values(drafts).reduce((n, d) => n + Object.keys(
 let outbox = lsJSON(KEY + ':outbox', []);
 let sending = false, syncState = outbox.length ? 'wait' : 'ok';
 const saveOutbox = () => lsSet(KEY + ':outbox', JSON.stringify(outbox));
-const getKey = () => lsGet(KEY + ':key') || '';
+/* --- Sign-in: the Google Sheet checks the username and password on every request --- */
+const getLogin = () => lsJSON(KEY + ':login', null);
+const creds = () => { const l = getLogin() || {}; return {user: l.u || '', key: l.p || ''}; };
+let locked = false;
 
 async function api(body) {
-  const r = await fetch(SHEET_URL, {method: 'POST', body: JSON.stringify({...body, key: getKey()})});
+  const r = await fetch(SHEET_URL, {method: 'POST', body: JSON.stringify({...body, ...creds()})});
   const j = await r.json();
-  if (!j.ok && j.error === 'wrong_key') { await askKey(); throw new Error('key'); }
+  if (!j.ok && j.error === 'wrong_key') { showLogin('Please sign in again.'); throw new Error('key'); }
   if (!j.ok) throw new Error(j.error || 'error');
   return j;
 }
-let askingKey = null;
-function askKey() {
-  return askingKey ||= ask('Enter the attendance password (ask the site owner):', {input: '', ok: 'Continue', type: 'password'})
-    .then(k => { if (k != null) lsSet(KEY + ':key', k.trim()); askingKey = null; });
+function showLogin(msg = '') {
+  locked = true;
+  document.body.classList.add('locked-app');
+  $('#logout').hidden = true;
+  $('#app').innerHTML = `
+    <form class="login box" id="loginForm" autocomplete="on">
+      <div class="dots" style="justify-content:center;margin-bottom:10px"><i style="background:#ffe38a"></i><i style="background:#a9cff7"></i><i style="background:#9fe0bb"></i></div>
+      <h2>Ms. Chau English Lab</h2>
+      <p class="muted">Sign in to view and take attendance.</p>
+      <label for="lu">Username</label><input type="text" id="lu" autocomplete="username" required>
+      <label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" required>
+      <p class="login-err" id="lerr">${esc(msg)}</p>
+      <button class="btn primary" id="lbtn" type="submit">Sign in</button>
+    </form>`;
+  $('#lu').focus();
+  $('#loginForm').onsubmit = async e => {
+    e.preventDefault();
+    const u = $('#lu').value.trim(), pw = $('#lp').value;
+    $('#lbtn').disabled = true; $('#lbtn').textContent = 'Signing in…'; $('#lerr').textContent = '';
+    try {
+      const r = await fetch(SHEET_URL, {method: 'POST', body: JSON.stringify({op: 'all', user: u, key: pw})});
+      const j = await r.json();
+      if (!j.ok && j.error === 'wrong_key') throw new Error('wrong');
+      if (!j.ok) throw new Error('server');
+      lsSet(KEY + ':login', JSON.stringify({u, p: pw}));
+      startApp();
+    } catch (err) {
+      $('#lerr').textContent = err.message === 'wrong' ? 'Wrong username or password.' : 'Could not reach the Google Sheet. Check the internet connection and try again.';
+      $('#lbtn').disabled = false; $('#lbtn').textContent = 'Sign in';
+    }
+  };
+}
+async function logout() {
+  if (draftCount() && !await ask(`You have ${plural(draftCount(), 'unsaved change')}. Log out and lose them?`, {ok: 'Log out', danger: true})) return;
+  ['', ':login', ':drafts', ':outbox', ':sheetUrl', ':current'].forEach(k => { try { localStorage.removeItem(KEY + k); } catch (e) {} });
+  location.reload();
 }
 function send(op) {
   if (mode !== 'sheet') return;
@@ -221,7 +264,7 @@ function send(op) {
   clearTimeout(send.t); send.t = setTimeout(flush, 0);
 }
 async function flush() {
-  if (sending || !outbox.length) return;
+  if (locked || sending || !outbox.length) return;
   sending = true; syncState = 'wait'; showSync();
   try {
     while (outbox.length) { await api(outbox[0]); outbox.shift(); saveOutbox(); }
@@ -258,11 +301,11 @@ function applyDrafts() {
   }
 }
 async function pull() {
-  if (mode !== 'sheet' || sending || outbox.length) return;
+  if (mode !== 'sheet' || locked || sending || outbox.length) return;
   try {
-    const r = await fetch(SHEET_URL + '?op=all&key=' + encodeURIComponent(getKey()));
+    const r = await fetch(SHEET_URL, {method: 'POST', body: JSON.stringify({op: 'all', ...creds()})});
     const j = await r.json();
-    if (!j.ok && j.error === 'wrong_key') { await askKey(); return pull(); }
+    if (!j.ok && j.error === 'wrong_key') return showLogin('Please sign in again.');
     if (!j.ok) throw new Error(j.error);
     if (sending || outbox.length) return;     // something new was saved meanwhile: keep this device's copy
     if (!j.data.classes.length && db.classes.length) {   // safety: never wipe this device's copy because the Sheet came back empty
@@ -384,6 +427,7 @@ function bindClassPicker() {
 const banner = () => loadNote ? `<div class="note-bar">${esc(loadNote)}</div>` : '';
 
 function render() {
+  if (locked) return;
   if (loading) { $('#app').innerHTML = '<div class="panel"><div class="empty">Loading attendance from the Google Sheet…</div></div>'; return; }
   if (!db.classes.length && view !== 'classes') view = 'classes';
   ({today: renderToday, history: renderHistory, classes: renderClasses})[view]();
@@ -699,14 +743,22 @@ function renderClasses() {
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { view = t.dataset.v; render(); });
 if (!current && db.classes[0]) current = db.classes[0].id;
 applyDrafts();
-render();
-if (mode === 'sheet') {
+$('#logout').onclick = logout;
+let started = false;
+function startApp() {
+  locked = false; document.body.classList.remove('locked-app');
+  if (mode === 'sheet') $('#logout').hidden = false;
+  render();
+  if (mode !== 'sheet' || started) { flush(); pull(); return; }
+  started = true;
   $('#modeNote').textContent = 'Attendance is saved to the Google Sheet, so it is there on every device.';
   flush(); pull();
   setInterval(() => { if (document.visibilityState === 'visible') { flush(); pull(); } }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); pull(); } });
   addEventListener('online', flush);
 }
+if (mode === 'sheet') $('#modeNote').textContent = 'Attendance is saved to the Google Sheet, so it is there on every device.';
+if (mode === 'sheet' && !getLogin()) showLogin(); else startApp();
 </script>
 </body>
 </html>

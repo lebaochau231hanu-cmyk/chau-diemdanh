@@ -2,8 +2,10 @@
 // Paste all of this into the Apps Script of the Google Sheet that stores attendance
 // (Google Sheet → Extensions → Apps Script). See README.md.
 //
-// To require a password for taking attendance, type it between the quotes below.
-// Leave it empty and anyone with the website link can take attendance.
+// Sign-in for the website: type the username and password between the quotes.
+// (Keep them only here in Apps Script, never in index.html: the website's code is public.)
+// Leave PASSWORD empty and anyone with the website link can open it.
+var USERNAME = '';
 var PASSWORD = '';
 
 // Classes are identified by their name, students by their name inside a class.
@@ -23,7 +25,7 @@ function doPost(e) { return out(handle(JSON.parse(e.postData.contents))); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function handle(b) {
-  if (PASSWORD && b.key !== PASSWORD) return {ok: false, error: 'wrong_key'};
+  if (PASSWORD && (String(b.user || '').trim().toLowerCase() !== USERNAME.toLowerCase() || b.key !== PASSWORD)) { Utilities.sleep(800); return {ok: false, error: 'wrong_key'}; }
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {

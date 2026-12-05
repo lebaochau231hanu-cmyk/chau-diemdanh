@@ -40,3 +40,6 @@ Lớp và học sinh được nhận diện theo tên (không có cột mã). Mu
 
 ## Khi sửa `apps-script.gs`
 Sau khi dán code mới: **Triển khai → Quản lý các lượt triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai**. URL giữ nguyên.
+
+## Đăng nhập
+Tên đăng nhập và mật khẩu đặt trong Apps Script (dòng `var USERNAME` và `var PASSWORD`), **không** để trong `index.html` vì code web công khai. Google Sheet kiểm tra tài khoản ở mỗi lần đọc/ghi, nên người không có mật khẩu không xem hay sửa được dữ liệu. Đổi mật khẩu: sửa 2 dòng đó trong Apps Script rồi triển khai *Phiên bản mới*.
